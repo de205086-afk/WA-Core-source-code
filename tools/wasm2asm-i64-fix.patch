@@ -1,0 +1,35 @@
+--- /root/b/emitter.rs.orig	2026-12-15 23:16:33.247521331 -0800
++++ /root/b/tools/w2a/wasm2asm-rs-master/src/emitter.rs	2026-12-15 23:16:33.263986934 -0800
+@@ -2878,7 +2878,31 @@
+             }
+             self.reachable = false;
+         } else {
+-            self.stack.extend(values);
++            // The high word of an i64 result (and every extra result) lives in a shared return slot
++            // that the next call overwrites: copy those parts into locals right after the call.
++            let mut kept = Vec::with_capacity(values.len());
++            for (i, value) in values.into_iter().enumerate() {
++                let value = match value {
++                    Value::I64(lo, hi) => {
++                        let snap = self.temp(ValType::I32);
++                        self.assign(&snap, &Value::I32(hi));
++                        Value::I64(lo, snap.i32_expr()?.to_string())
++                    }
++                    Value::V128(parts) => {
++                        let mut out = parts.clone();
++                        for part in out.iter_mut().skip(1) {
++                            let snap = self.temp(ValType::I32);
++                            self.assign(&snap, &Value::I32(part.clone()));
++                            *part = snap.i32_expr()?.to_string();
++                        }
++                        Value::V128(out)
++                    }
++                    other if i > 0 => self.materialize(&other),
++                    other => other,
++                };
++                kept.push(value);
++            }
++            self.stack.extend(kept);
+         }
+         Ok(())
+     }

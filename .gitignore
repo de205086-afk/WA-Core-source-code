@@ -1,0 +1,17 @@
+# build output
+/target/
+/out/
+/dist/
+**/target/
+node_modules/
+# generated app files (made by tools/mkapp.sh and tools/mkappjs.py)
+/app/app.js
+/app/lib/p*.js
+/app/lib/core.js
+/app/lib/whatsapp_rust.js
+# downloaded tools (see BUILD.md)
+/tools/binaryen-version_*/
+/tools/wasm-bindgen-*/
+/tools/w2a/
+*.zip
+.DS_Store

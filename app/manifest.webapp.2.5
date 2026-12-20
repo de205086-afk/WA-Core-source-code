@@ -1,0 +1,81 @@
+{
+  "version": "1.0.0",
+  "name": "WA Core",
+  "description": "Full WhatsApp, smallest memory.",
+  "launch_path": "/index.html",
+  "type": "privileged",
+  "origin": "app://wacore.kaios",
+  "fullscreen": true,
+  "icons": {
+    "56": "/icons/icon-56.png",
+    "112": "/icons/icon-112.png"
+  },
+  "developer": {
+    "name": "WA Core"
+  },
+  "default_locale": "en-US",
+  "locales": {
+    "en-US": {
+      "name": "WA Core",
+      "subtitle": "WhatsApp, light",
+      "description": "Full WhatsApp, smallest memory."
+    }
+  },
+  "permissions": {
+    "alarms": {
+      "description": "Check for messages while closed"
+    },
+    "audio-capture": {
+      "description": "Voice notes"
+    },
+    "desktop-notification": {
+      "description": "Notifications"
+    },
+    "device-storage:music": {
+      "description": "Save and send audio",
+      "access": "readwrite"
+    },
+    "device-storage:pictures": {
+      "description": "Save and send photos",
+      "access": "readwrite"
+    },
+    "device-storage:sdcard": {
+      "description": "Save and send files",
+      "access": "readwrite"
+    },
+    "device-storage:videos": {
+      "description": "Save and send videos",
+      "access": "readwrite"
+    },
+    "feature-detection": {
+      "description": "Read the phone's memory size"
+    },
+    "geolocation": {
+      "description": "Share location"
+    },
+    "push": {
+      "description": "Notifications"
+    },
+    "serviceworker": {
+      "description": "Notifications while closed"
+    },
+    "systemXHR": {
+      "description": "Connect to the service"
+    },
+    "tcp-socket": {
+      "description": "Connect to WhatsApp"
+    }
+  },
+  "theme_color": "#00a884",
+  "messages": [
+    {
+      "serviceworker-notification": "/index.html"
+    },
+    {
+      "notification": "/index.html"
+    },
+    {
+      "alarm": "/index.html"
+    }
+  ]
+}

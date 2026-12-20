@@ -1,0 +1,121 @@
+WA Core 1.5.2 - full WhatsApp for KaiOS phones. No server. Unofficial; not made by or connected to WhatsApp or Meta.
+
+WHAT IT IS
+----------
+A new, size-first WhatsApp engine (whatsapp-rust + a new KaiOS layer) that runs as asm.js on every KaiOS version.
+It links as "Chrome (Windows)" in WhatsApp's Linked Devices. Everything except voice and video calls.
+
+FEATURES
+--------
+Chats: reply, react, edit, delete, forward, star, pin for everyone (24 h / 7 days / 30 days), copy, mentions,
+  disappearing messages per chat and a default timer, pin / mute / archive / mark unread / clear / delete chats.
+Media: photos, videos, voice messages, music, documents, stickers (.webp), view-once photos, previews in chat.
+Groups: create, rename, description, add / remove people, admins, invite links, join by link, leave.
+Communities: create a community, add groups to it.
+Polls: create (single or multiple choice) and vote.
+Status: view your contacts' updates; post text, photo or video status.
+Also: location and contact cards, contact info and profile photos, block list, your own name / about / photo.
+Not included: voice and video calls (incoming calls are declined).
+
+NEW IN 1.5
+----------
+Sign in with your phone number: on the QR screen press 0, type your number with country code, and WA Core
+  shows an 8-character code. On your main phone: WhatsApp > Settings > Linked devices > Link a device >
+  "Link with phone number instead", then type the code. No camera or scanning needed.
+KaiOS 2.5 start-up safety net: WA Core saves how far each start got. If a start dies while compiling the
+  engine (the phone ran out of memory) twice in a row, it switches to the lighter plain-JavaScript mode by
+  itself and says so. The loading line shows the seconds, and errors from background requests can no longer
+  cover the QR screen.
+New look: desktop-style and dark only - a left rail (Chats, Status, Calls, Settings), rounded chat cards,
+  rounded bubbles, menus and toasts. Left / Right still switch Chats / Status / Calls.
+Always on: no Notifications settings any more. WA Core stays connected while hidden (notifications arrive
+  straight away). KaiOS 2.5: after you close it, the alarm restarts it within a minute - invisibly, in the
+  background (it does not appear on screen or interrupt other apps) - and it then stays connected, hidden.
+  Back on the chat list no longer closes WA Core: it keeps running hidden when you press Home or switch
+  apps, on every KaiOS version. To really close it: Options > Quit WA Core. (KaiOS 3/4 cannot restart a
+  closed app without showing it, so there it never restarts itself - it just never turns off.)
+App lock: Options > App lock - a 4-12 digit PIN, asked when WA Core opens and after a minute away.
+  The PIN is stored only as a PBKDF2 hash.
+
+NEW IN 1.4 - the new look
+-------------------------
+Tabs: CHATS / STATUS / CALLS across the top of the chat list - press Left / Right to switch.
+  Chats shows how many chats have unread messages; Status has a dot when there are new updates.
+Status tab: "My status" to post text, a photo or a video; updates from contacts below. Text updates open
+  full screen in their colour with a progress bar (any key closes). People with a new status get a green
+  ring around their photo in the chat list.
+Calls tab: your call history - Enter opens the chat, Left soft key clears the list.
+Chats: an end-to-end encryption note at the top, and a faint doodle wallpaper behind the messages.
+Light theme: Chats > Options > Theme (Dark / Light). Light uses WhatsApp-style green bars, white bubbles
+  and a beige wallpaper.
+
+NEW IN 1.3
+----------
+Places: Options > Send location / place - your GPS position with an optional place name and address.
+YouTube: links show a preview picture in the chat; Message menu > Open YouTube video.
+Business profiles: Contact info > Business profile (description, category, address, email, website, hours).
+Community groups: Group info > Community groups (or "Other groups in this community") lists them;
+  open the ones you are in, join the others.
+Calls: incoming calls ring as before (answer on your main phone, decline here). Every call is now kept:
+  a line in the chat and Chats > Options > Calls, with "Message" and a quick "can't talk now" reply.
+  WA Core also checks whether the phone has the built-in call service that shipped with WhatsApp on some
+  KaiOS phones (see the debug log line "[calls]"). Answering calls with sound on this phone is not
+  possible yet.
+
+NEW IN 1.2
+----------
+Stickers: received stickers show in the chat on every KaiOS version, animated ones play (KaiOS 2.5 cannot show
+  WebP, so the engine decodes them into small frames). Options > Send sticker opens your recent stickers
+  (stickers you receive are kept, up to 30); "From files..." picks a .webp file. Message menu > Save sticker.
+Polls: results under each poll (votes per option, who voted, a tick on your choice). Message menu > Poll results.
+Events: Options > Create event (name, time, description, place). Event cards show going / maybe counts;
+  Message menu > Event: reply / remind to answer Going / Maybe / Not going or set a reminder before it starts.
+Scheduled messages: Options > Schedule message (in 30 min, 1 h, 3 h, tonight, tomorrow, or a date and time).
+  The phone wakes WA Core to send it; Options > Scheduled for this chat to send now, change or cancel.
+Reminders and to-dos: Message menu > Remind me about this / Add to to-do list.
+  Chats > Options > Planner lists scheduled messages, reminders and your to-do list.
+Profile photos: shown in the chat list and chat header (small previews, cached for 3 days).
+  Chats > Options > Profile photos: on/off. Turned off automatically when memory is very low.
+Fixed: pin, poll voting, disappearing messages, communities, video status, view-once and sending stickers
+  were in the menus in 1.0/1.1 but were never connected to the engine. They are now.
+
+MEMORY
+------
+The engine is asm.js, split into 10 pieces (lib/p0.js ... lib/p9.js) plus glue (lib/core.js) that joins them into one
+engine. The pieces are loaded one at a time, so the phone never compiles the whole engine at once.
+First launch after installing: each piece is compiled once (slower; the screen shows "Loading the WhatsApp engine
+(1 of 10)..."). Later launches load the saved machine code from the asm.js cache: quick and light.
+Measured in Firefox 48 (the engine KaiOS 2.5 uses), on a desktop, above what the browser itself uses:
+  first launch about +165 MB at the peak, later launches about +70 MB.
+  (WA Core 1.0 needed about +470 MB on the first launch.) Not yet measured on a real phone.
+On 512 MB KaiOS 2.5 phones, close other apps before the first launch.
+
+SETTING: Use asm.js (Options > Use asm.js)
+  On (default, recommended): fastest, compiled once and cached.
+  Off: the same pieces run as plain JavaScript - no compile step, but 3-5x slower every time and about the same
+  memory. Only worth trying if asm.js gives trouble on your phone.
+  Close and reopen the app after changing it.
+
+INSTALL
+-------
+KaiOS 2.5 (needs a jailbroken phone or developer mode, because WA Core uses privileged permissions)
+  With OmniSD:
+    1. Copy WA-Core-KaiOS2.5-OmniSD.zip, still zipped and not renamed, into a folder named "apps"
+       at the top of the phone storage or SD card (for example sdcard/apps/).
+    2. Open OmniSD on the phone, pick WA-Core-KaiOS2.5-OmniSD and press Install.
+  With WebIDE (or Make KaiOS Install) from a computer:
+    Unzip the 2.5 zip, unzip the application.zip inside it, then use Open Packaged App on the folder that
+    holds manifest.webapp and press Install and Run.
+
+KaiOS 3.0 / 3.1 / 4.0
+    Keep the zip as it is and run, from the folder that holds appscmd:
+      ./appscmd install ~/Downloads/WA-Core-KaiOS3-4.zip
+
+WA Core installs next to WA Lite and WA Bridge; it does not replace them. Link it once by scanning the QR code
+(WhatsApp on your main phone > Linked devices > Link a device).
+
+NOTIFICATIONS
+-------------
+Shown while WA Core is open or in the background. On KaiOS 2.5 it can also wake itself every 15 minutes when closed
+to check for messages (Options > Notifications > Check when closed). Use Options > Notifications > Send a test
+notification to check.

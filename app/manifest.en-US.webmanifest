@@ -1,0 +1,98 @@
+{
+  "id": "wacore",
+  "name": "WA Core",
+  "short_name": "WA Core",
+  "description": "Full WhatsApp, smallest memory.",
+  "lang": "en-US",
+  "start_url": "/index.html",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "theme_color": "#00a884",
+  "background_color": "#111b21",
+  "categories": [
+    "social"
+  ],
+  "icons": [
+    {
+      "src": "/icons/icon-56.png",
+      "type": "image/png",
+      "sizes": "56x56"
+    },
+    {
+      "src": "/icons/icon-112.png",
+      "type": "image/png",
+      "sizes": "112x112"
+    },
+    {
+      "src": "/icons/icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "b2g_features": {
+    "version": "1.5.3",
+    "type": "privileged",
+    "origin": "wacore",
+    "subtitle": "WhatsApp, light",
+    "developer": {
+      "name": "WA Core"
+    },
+    "focus_color": "#00a884",
+    "permissions": {
+      "alarms": {
+        "description": "Check for messages while closed"
+      },
+      "audio-capture": {
+        "description": "Voice notes"
+      },
+      "desktop-notification": {
+        "description": "Notifications"
+      },
+      "device-storage:music": {
+        "description": "Save and send audio",
+        "access": "readwrite"
+      },
+      "device-storage:pictures": {
+        "description": "Save and send photos",
+        "access": "readwrite"
+      },
+      "device-storage:sdcard": {
+        "description": "Save and send files",
+        "access": "readwrite"
+      },
+      "device-storage:videos": {
+        "description": "Save and send videos",
+        "access": "readwrite"
+      },
+      "feature-detection": {
+        "description": "Read the phone's memory size"
+      },
+      "geolocation": {
+        "description": "Share location"
+      },
+      "push": {
+        "description": "Notifications"
+      },
+      "serviceworker": {
+        "description": "Notifications while closed"
+      },
+      "systemXHR": {
+        "description": "Connect to the service"
+      },
+      "tcp-socket": {
+        "description": "Connect to WhatsApp"
+      }
+    },
+    "serviceworker": {
+      "script_url": "sw.js"
+    },
+    "messages": [
+      "alarm"
+    ]
+  }
+}
