@@ -561,6 +561,58 @@ document.addEventListener("keydown", function (e) {
 }, true);
 function quitApp() { if (!confirm("Quit WA Core? You won't get notifications until you open it again.")) return; lifeLog("quit by you"); try { scheduleAlarm(); } catch (e) {} try { window.close(); } catch (e) {} }
 
+/* ================= 1.5.4: voice messages ================= */
+/* recording: mono, speech bitrate, the container the phone really recorded (not assumed), at least 1 second */
+startVoice = function () {
+	if (!navigator.mediaDevices || !W.MediaRecorder) { toast("This phone can't record audio here"); return; }
+	if (rec) return;
+	navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } })["catch"](function () { return navigator.mediaDevices.getUserMedia({ audio: true }); }).then(function (stream) {
+		var want = ["audio/ogg; codecs=opus", "audio/ogg", "audio/webm; codecs=opus"], type = "";
+		for (var i = 0; i < want.length && !type; i++) try { if (MediaRecorder.isTypeSupported(want[i])) type = want[i]; } catch (e) {}
+		var opts = type ? { mimeType: type, audioBitsPerSecond: 24000 } : { audioBitsPerSecond: 24000 }, r;
+		try { r = new MediaRecorder(stream, opts); } catch (e) { r = new MediaRecorder(stream); }
+		var chunks = [], t0 = Date.now();
+		rec = { r: r, stream: stream, cancel: false };
+		r.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+		r.onerror = function (e) { log("[voice] recorder error: " + (e && e.error && e.error.name || e)); };
+		r.onstop = function () {
+			stream.getTracks().forEach(function (t) { t.stop(); }); clearInterval(recT); setStatus(statusText());
+			var cancel = rec && rec.cancel, secs = (Date.now() - t0) / 1000; rec = null;
+			var mime = (r.mimeType || type || "audio/ogg; codecs=opus").replace(/\s+/g, " ");
+			if (/^audio\/ogg/.test(mime) && !/codecs/.test(mime)) mime = "audio/ogg; codecs=opus";
+			log("[voice] recorded " + secs.toFixed(1) + " s as " + mime + ", " + chunks.reduce(function (a, b) { return a + b.size; }, 0) + " bytes");
+			if (cancel) { toast("Voice message deleted"); renderChat(true); return; }
+			if (secs < 1 || !chunks.length) { toast("Hold on a little longer - too short to send"); renderChat(true); return; }
+			if (!/ogg/.test(mime)) toast("This phone records " + mime.split(";")[0] + " - WhatsApp may not play it as a voice message");
+			sendBlob(new Blob(chunks, { type: mime }), mime, true, "voice.ogg", { secs: Math.max(1, Math.round(secs)) }); renderChat(true);
+		};
+		r.start(); renderChat(true);
+		try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
+		recT = setInterval(function () { var s = Math.floor((Date.now() - t0) / 1000); setStatus('<span class="recdot"></span>' + Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2) + " - OK sends, Back deletes"); if (s >= 900) stopVoice(false); }, 500);
+	}, function (e) { log("[voice] microphone: " + (e && e.name)); toast("Microphone not allowed - check WA Core's permissions in Settings"); });
+};
+/* playback: a proper player - time, progress bar, Left/Right skip 5 s, speed on 1 / 1.5 / 2x */
+var _showMedia = showMedia, vSpeed = 1, vTick = 0;
+function fmtS(t) { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ":" + ("0" + t % 60).slice(-2); }
+showMedia = function (r) {
+	_showMedia(r);
+	if (!viewer || !/^audio\//.test(viewer.mime || "")) return;
+	var v = $("viewer"), a = $("vp"); if (!v || !a) return;
+	v.querySelector(".aud").insertAdjacentHTML("beforeend", '<div class="vbar"><i id="vbi"></i></div><div class="vtime"><span id="vcur">0:00</span><span id="vdur"></span></div><div class="vhint">Left/Right: 5 s &middot; 3: speed <b id="vsp">' + vSpeed + "x</b></div>");
+	a.playbackRate = vSpeed;
+	clearInterval(vTick);
+	vTick = setInterval(function () { var x = $("vp"); if (!x || !viewer) return clearInterval(vTick);
+		var d = isFinite(x.duration) ? x.duration : 0; $("vcur").textContent = fmtS(x.currentTime); $("vdur").textContent = d ? fmtS(d) : "";
+		$("vbi").style.width = d ? Math.min(100, 100 * x.currentTime / d) + "%" : "0"; var ap = $("apos"); if (ap) ap.textContent = x.paused ? (x.ended ? "Finished" : "Paused") : "Playing"; }, 250);
+	a.onerror = function () { log("[voice] can't play " + viewer.mime); var ap = $("apos"); if (ap) ap.textContent = "This phone can't play this audio - Save it and try the Music app"; };
+};
+document.addEventListener("keydown", function (e) {
+	if (!viewer || !/^audio\//.test(viewer.mime || "")) return;
+	var a = $("vp"); if (!a) return;
+	if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); e.stopPropagation(); try { a.currentTime = Math.max(0, a.currentTime + (e.key === "ArrowRight" ? 5 : -5)); } catch (x) {} }
+	else if (e.key === "3") { e.preventDefault(); e.stopPropagation(); vSpeed = vSpeed === 1 ? 1.5 : vSpeed === 1.5 ? 2 : 1; a.playbackRate = vSpeed; var sp = $("vsp"); if (sp) sp.textContent = vSpeed + "x"; }
+}, true);
+
 /* ================= wrap app.js ================= */
 var _avatar = avatar;
 avatar = function (c, cls) {

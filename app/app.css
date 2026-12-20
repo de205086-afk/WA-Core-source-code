@@ -351,3 +351,8 @@ body.railed .row.chat{gap:.8rem}body.railed .av{width:3.8rem;height:3.8rem}
 .tabs{display:none}
 
 #rail .rlogo{padding:.45rem;box-sizing:border-box;background:linear-gradient(180deg,#2fe39a,#00a884)}
+
+/* 1.5.4 voice player */
+.aud .vbar{width:80%;height:.4rem;margin:1rem auto .4rem;border-radius:.3rem;background:#2a3942;overflow:hidden}.aud .vbar i{display:block;height:100%;width:0;background:#00a884}
+.aud .vtime{width:80%;margin:0 auto;display:flex;justify-content:space-between;font-size:1.2rem;color:#8696a0}
+.aud .vhint{margin-top:.8rem;font-size:1.1rem;color:#8696a0}.aud .vhint b{color:#00a884}

@@ -13,5 +13,5 @@ node_modules/
 /tools/binaryen-version_*/
 /tools/wasm-bindgen-*/
 /tools/w2a/
-*.zip
+/dist/
 .DS_Store

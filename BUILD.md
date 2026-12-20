@@ -1,4 +1,4 @@
-# WA Core 1.5.3 — source and build
+# WA Core 1.5.4 — source and build
 
 WA Core is an unofficial WhatsApp client for KaiOS (2.5 and 3/4). It links as a second device
 ("Chrome on Windows") by QR code or phone-number code. The engine is Rust (whatsapp-rust) compiled to
@@ -13,7 +13,7 @@ WA Core is an unofficial WhatsApp client for KaiOS (2.5 and 3/4). It links as a 
 | `tools/` | Build steps: `conv.sh` (wasm → asm.js), `fixasm.js` (asm.js validation fix), `split10.js` (10 pieces + glue), `mkbg.py`, `kaiload.js` (piece loader, "Use asm.js" setting, start-up safety net), `glue_addons.js` + `patchglue.py` (glue commands), `mkapp.sh`, `mkappjs.py`, `pack.sh`, `dropsec.py`. |
 | `glue/whatsapp_rust.1.0.base.js` | The WA Core 1.0 glue (host, sockets, local server), which `mkapp.sh` patches. |
 | `app/` | The app: `app.base.js` (the 1.0 app) + `extras.src.js` (all later features and the new interface), `app.css`, `index.html`, `sw.js`, `lib/bridge.js`, icons, both manifests (`manifest.webmanifest` for 3/4, `manifest.webapp.2.5` for 2.5), README. |
-| `logo/` | The WA Core logo (SVG). |
+| `docs/` | Controls guide, screenshots, logo. |
 
 ## Tools you need
 

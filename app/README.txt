@@ -1,4 +1,4 @@
-WA Core 1.5.2 - full WhatsApp for KaiOS phones. No server. Unofficial; not made by or connected to WhatsApp or Meta.
+WA Core 1.5.4 - full WhatsApp for KaiOS phones. No server. Unofficial; not made by or connected to WhatsApp or Meta.
 
 WHAT IT IS
 ----------
@@ -16,6 +16,15 @@ Polls: create (single or multiple choice) and vote.
 Status: view your contacts' updates; post text, photo or video status.
 Also: location and contact cards, contact info and profile photos, block list, your own name / about / photo.
 Not included: voice and video calls (incoming calls are declined).
+
+NEW IN 1.5.4 - voice messages
+-----------------------------
+Recording: mono, speech quality (24 kbit/s), saved in the format the phone really records (it used to always
+  claim Ogg), at least 1 second (shorter ones are not sent), up to 15 minutes. The top line shows the time and
+  "OK sends, Back deletes". If the phone can only record something other than Ogg Opus, WA Core warns you.
+Playing: a real player - elapsed and total time, a progress bar, Left/Right skip 5 seconds, 3 changes the
+  speed (1x, 1.5x, 2x). If the phone can't play a file it says so instead of staying silent.
+The debug log notes each recording (length, format, size) and any recorder or microphone error.
 
 NEW IN 1.5
 ----------

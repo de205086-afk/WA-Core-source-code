@@ -27,7 +27,7 @@ It links to your account as a second device, the same way WhatsApp Web does. In 
 |---|---|
 | **Sign in** | Scan a QR code, or **link with your phone number** (an 8-character code you type on your main phone) |
 | **Chats** | Text, replies, reactions, forwarding, starring, editing, deleting, pinning, disappearing messages, search |
-| **Media** | Photos, videos, voice notes, documents, view-once, stickers (shown and animated even on KaiOS 2.5), YouTube previews |
+| **Media** | Photos, videos, voice messages (with a real player), documents, view-once, stickers (shown and animated even on KaiOS 2.5), YouTube previews |
 | **Groups** | Groups and communities: create, manage, invite links, browse and join a community's groups |
 | **Planning** | Polls with live results, events with RSVP, scheduled messages, reminders, a to-do list |
 | **Status** | View contacts' updates, post text, photo and video status |
@@ -54,7 +54,7 @@ Voice calls with sound are not possible yet. [Here's why](#calls).
 
 ## Install
 
-Download the zip for your phone from **[Releases](../../releases)**:
+Download the zip for your phone from the **[releases folder](releases)**:
 
 - **KaiOS 3 / 4:** `WA-Core-x.y.z-KaiOS3-4.zip`. Install it with your usual sideloading tool (for example WebIDE, appbuddy or `gdeploy`).
 - **KaiOS 2.5:** `WA-Core-x.y.z-KaiOS2.5-OmniSD.zip`. Install it with **OmniSD**: copy the zip to your SD card and install it from OmniSD.
@@ -101,6 +101,8 @@ The tools to download, their exact versions and what each step does are in **[BU
 | [`glue/`](glue) | The JavaScript glue between the engine and the app |
 | [`app/`](app) | The KaiOS app: interface, styles, manifests for 2.5 and 3/4, icons |
 | [`docs/`](docs) | Controls guide, screenshots, logo |
+| [`releases/`](releases) | Ready-to-install zips for KaiOS 2.5 and 3/4 |
+| [`CHANGELOG.md`](CHANGELOG.md) | What changed in each version |
 
 ## Calls
 
