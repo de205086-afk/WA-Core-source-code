@@ -278,7 +278,14 @@ fn direct_memory_size(module: &Module, live_functions: &[bool]) -> Option<u32> {
     if memory.memory64
         || memory.shared
         || memory.page_size_log2 != 16
-        || module
+    {
+        return None;
+    }
+    /* WA Core: a fixed-size memory (initial == maximum) may be exported and may contain memory.grow -
+       growing it always fails (-1), so the heap views never go stale. */
+    let fixed = memory.maximum == Some(memory.initial);
+    if !fixed
+        && module
             .exports
             .iter()
             .any(|export| export.kind == ExportKind::Memory)
@@ -297,7 +304,7 @@ fn direct_memory_size(module: &Module, live_functions: &[bool]) -> Option<u32> {
                     .iter()
                     .any(|instruction| matches!(&instruction.op, Op::MemoryGrow(_)))
         });
-    if grows {
+    if grows && !fixed {
         return None;
     }
     let bytes = memory.initial.checked_shl(memory.page_size_log2)?;

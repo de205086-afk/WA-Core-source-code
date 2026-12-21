@@ -5,7 +5,7 @@
 // - A call into another piece goes through an FFI trampoline: __x$name -> P[j].__e$name.
 // - core.js keeps the original instantiate(): it builds the trampolines, instantiates the pieces in order
 //   and merges their exports, so the rest of the engine sees exactly one module.
-const acorn = require('acorn'), fs = require('fs');
+const acorn = require('/tmp/esb/node_modules/acorn'), fs = require('fs');
 const [, , inp, outDir, Ks] = process.argv, K = +(Ks || 10);
 const src = fs.readFileSync(inp, 'utf8');
 const ast = acorn.parse(src, { ecmaVersion: 5 });
@@ -18,7 +18,7 @@ for (const st of body) {
   if (st.type !== 'VariableDeclaration') continue;
   for (const d of st.declarations) {
     const t = src.slice(d.init.start, d.init.end);
-    if (/^(stdlib|foreign)\./.test(t)) header.push(d.id.name + '=' + t);
+    if (/^(stdlib|foreign)\./.test(t) || /^new stdlib\.\w+\(heap\)$/.test(t)) header.push(d.id.name + '=' + t);
     else globals[d.id.name] = t;           // all int literals in this engine
   }
 }
@@ -159,7 +159,7 @@ for (let k = 0; k < K; k++) {
   const exp = [];
   for (const [key, fname] of exportsList) if (owner[fname] === k && holds[k].has(fname)) exp.push(key + ':' + fname);
   for (const g of needExport[k]) exp.push('__e' + g + ':' + g);
-  const txt = '(self.__kaiP=self.__kaiP||[])[' + k + ']=function(stdlib,foreign){\'use asm\';var ' + decl.join(',') + ';' +
+  const txt = '(self.__kaiP=self.__kaiP||[])[' + k + ']=function(stdlib,foreign,heap){\'use asm\';var ' + decl.join(',') + ';' +
     pieceText[k].join('') + 'return{' + exp.join(',') + '}};\n';
   fs.writeFileSync(outDir + '/p' + k + '.js', txt);
   sizes.push(txt.length);
@@ -168,7 +168,7 @@ for (let k = 0; k < K; k++) {
 // ---- core.js: instantiate() with the piece glue in place of the single asmModule call
 const inst = ast.body.find(n => n.type === 'FunctionDeclaration' && n.id.name === 'instantiate');
 let core = src.slice(inst.start, inst.end);
-const m = core.match(/var x=asmModule\((\{[^}]*\}),f\);/);
+const m = core.match(/(var )?x=asmModule\((\{[^}]*\}),f(?:,(\w+))?\);/);
 if (!m) throw new Error('asmModule call not found');
 const tramp = [];
 const allCross = new Set(); needExport.forEach(s => s.forEach(g => allCross.add(g)));
@@ -178,9 +178,9 @@ for (const g of allCross) {
 }
 const gl = Object.entries(globals).map(([n, v]) => 'f.__g' + n + '=function(){return G.' + n.slice(1) + '};f.__s' + n +
   '=function(v){G.' + n.slice(1) + '=v;return v};G.' + n.slice(1) + '=' + v).join(';');
-const glue = 'var G={},P=[],S=' + m[1] + ',H=self.__kaiP||[];' + gl + ';' + tramp.join(';') +
-  ';for(var k=0;k<' + K + ';k++){if(!H[k])throw new Error("engine piece "+k+" missing");P[k]=H[k](S,f);H[k]=null}' +
-  'var x={};for(k=0;k<' + K + ';k++)for(var e in P[k])if(e.indexOf("__e")!==0)x[e]=P[k][e];';
+const glue = '' + (m[1] ? 'var ' : '') + 'x=null;var G={},P=[],S=' + m[2] + ',H=self.__kaiP||[];' + gl + ';' + tramp.join(';') +
+  ';for(var k=0;k<' + K + ';k++){if(!H[k])throw new Error("engine piece "+k+" missing");P[k]=H[k](S,f' + (m[3] ? ',' + m[3] : '') + ');H[k]=null}' +
+  'x={};for(k=0;k<' + K + ';k++)for(var e in P[k])if(e.indexOf("__e")!==0)x[e]=P[k][e];';
 core = core.replace(m[0], () => glue);
 fs.writeFileSync(outDir + '/core.js', core + '\n(typeof window!=="undefined"?window:self).__kaiAsm=instantiate;\n');
 console.log('pieces', sizes.map(s => (s / 1024 | 0) + 'K').join(' '), '| cross-piece functions', allCross.size,

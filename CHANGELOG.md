@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.0
+- **KaiOS 2.5 fixed:** the engine now uses direct memory access (fixed 48 MB heap) instead of a JS helper call per memory read/write. Crypto runs 17–20x faster in Firefox 48, so the app no longer freezes for minutes after connecting.
+- The heartbeat no longer restarts a busy in-phone engine (that restart loop is why the QR never appeared).
+- Connection fallbacks: TCP socket, then WebSocket, remembering what worked; Options > Connection (Auto / TCP / WebSocket).
+
 ## 1.5.4
 - Voice messages: mono speech-quality recording, the real recorded format, 1-second minimum, 15-minute cap; a proper player with time, progress bar, 5-second skips and 1x / 1.5x / 2x speed; clear errors.
 

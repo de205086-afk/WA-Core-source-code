@@ -24,7 +24,7 @@ var qrValue = "", waState = "", manualClose = false, reconnectT = 0, backoff = 2
 
 /* ================= WebSocket to YOUR server ================= */
 function send(obj) { if (ws && ws.readyState === 1 && authed) { try { ws.send(JSON.stringify(obj)); return true; } catch (e) { log("send: " + e.message); } } return false; }
-var C0 = window.WB_CONFIG || {}, tryN = 0, racers = [], hbT = 0, lastRx = 0, discovered = null;
+var hbWarned = false, C0 = window.WB_CONFIG || {}, tryN = 0, racers = [], hbT = 0, lastRx = 0, discovered = null;
 /* ---- two transports with the same shape: { readyState, send(str), close(), onopen, onmessage(ev), onclose(ev) } ---- */
 function WSx(url) { return new WebSocket(url); }
 function HTTPx(base) {
@@ -110,7 +110,12 @@ function startHeartbeat() {
 	hbT = setInterval(function () {
 		if (!ws || ws.readyState !== 1) return;
 		try { ws.send(JSON.stringify({ type: "ping" })); } catch (e) {}
-		if (Date.now() - lastRx > 45000) { log("no reply in 45 s - reconnecting"); var w = ws; ws = null; try { w.onclose = null; w.close(); } catch (e) {} lost({ code: "timeout" }); }
+		if (Date.now() - lastRx > 45000) {
+			/* 1.6: in this phone's own engine (no server) a long quiet spell means the engine is busy, not gone:
+			   tearing it down here restarted the WhatsApp connection over and over and the QR never came. */
+			if (window.LocalBridge && (!ws.url || /local|phone/i.test(String(ws.url || via || "")))) { if (!hbWarned) { hbWarned = true; log("engine busy for " + Math.round((Date.now() - lastRx) / 1000) + " s - waiting (not restarting)"); } return; }
+			log("no reply in 45 s - reconnecting"); var w = ws; ws = null; try { w.onclose = null; w.close(); } catch (e) {} lost({ code: "timeout" }); }
+		else hbWarned = false;
 	}, 15000);
 }
 /* find the server on the home network even if the computer's address changed: probe x.x.x.1-254:8787/hello */

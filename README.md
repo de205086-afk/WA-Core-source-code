@@ -33,6 +33,7 @@ It links to your account as a second device, the same way WhatsApp Web does. In 
 | **Status** | View contacts' updates, post text, photo and video status |
 | **People** | Profile photos, business profiles (hours, address, website), block list |
 | **Calls** | Incoming calls ring; decline here, answer on your main phone; full call history |
+| **Connection** | KaiOS TCP socket with automatic WebSocket fallback; choose Auto, TCP or WebSocket |
 | **Always on** | Stays connected in the background so notifications reach your home screen; restarts itself hidden on 2.5 |
 | **Security** | End-to-end encrypted like WhatsApp itself, optional **PIN app lock** (PBKDF2), no server in the middle |
 
@@ -75,8 +76,8 @@ Rust (whatsapp-rust + kaios-core) ──cargo──▶ WebAssembly ──wasm-bi
 ```
 
 - **asm.js on every KaiOS version.** Gecko compiles asm.js ahead of time and caches the result, so later starts load in a few seconds.
-- **10 pieces that work as one engine.** The engine is split along its call graph and loaded one piece at a time, so the phone never compiles it all at once. That cut the first-start memory peak from about +470 MB to about +165 MB (measured in Firefox 48, the engine KaiOS 2.5 uses).
-- **A converter fix that made it work.** The original wasm2asm tool lost the top half of 64-bit values returned by calls. That broke WhatsApp's encryption tag, so the QR code never arrived. The fix is in [`tools/wasm2asm-i64-fix.patch`](tools/wasm2asm-i64-fix.patch).
+- **10 pieces that work as one engine.** The engine is split along its call graph and loaded one piece at a time, so the phone never compiles it all at once. That cut the first-start memory peak from about +470 MB to about +137 MB (measured in Firefox 48, the engine KaiOS 2.5 uses).
+- **Converter fixes that made it work.** The original wasm2asm tool lost the top half of 64-bit values returned by calls, which broke WhatsApp's encryption tag. It also turned every memory access into a JavaScript call, which froze KaiOS 2.5 phones for minutes. Both fixes are in [`tools/wasm2asm-fixes.patch`](tools/wasm2asm-fixes.patch). The engine now has a fixed 48 MB memory with direct access, and runs 17–20× faster.
 
 ## Build it yourself
 

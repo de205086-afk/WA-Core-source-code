@@ -28,7 +28,47 @@
 	   and KaiOS closed the app), the next starts know it. Two such starts in a row -> use plain JavaScript. */
 	function stage(s) { try { g.localStorage.setItem("wac-stage", JSON.stringify({ s: s, t: Date.now(), asm: useAsm() })); } catch (e) {} }
 	g.WACStage = stage;
+
+	/* ---- connection fallbacks: TCP socket (KaiOS) -> WebSocket, the way that worked last time first.
+	   Options > Connection picks Auto, TCP only or WebSocket only. ---- */
+	function connPref() { try { return g.localStorage.getItem("wac-conn") || "auto"; } catch (e) { return "auto"; } }
+	g.WACConn = { get: connPref, set: function (v) { try { g.localStorage.setItem("wac-conn", v); } catch (e) {} } };
+	function wrapHost() {
+		var H = g.KaiHost; if (!H || H.__ladder) return; H.__ladder = 1;
+		var orig = H.openSocket, nav = g.navigator || {};
+		H.openSocket = function (url, onOpen, onData, onClose) {
+			var hasTcp = !!(nav.mozTCPSocket || nav.TCPSocket), pref = connPref(), ok = "";
+			try { ok = g.localStorage.getItem("wac-conn-ok") || ""; } catch (e) {}
+			var order = !hasTcp || pref === "ws" ? ["ws"] : pref === "tcp" ? ["tcp"] : ok === "ws" ? ["ws", "tcp"] : ["tcp", "ws"];
+			var i = 0, cur = null, opened = false, dead = false, timer = 0, token = 0;
+			var wrap = { send: function (d) { if (cur) cur.send(d); }, close: function () { dead = true; clearTimeout(timer); if (cur) { try { cur.close(); } catch (e) {} } } };
+			function next(why) { if (dead || opened) return; if (i + 1 < order.length) { i++; L(why + " - trying " + (order[i] === "tcp" ? "the TCP socket" : "a WebSocket")); attempt(); } else { L(why); onClose(why); } }
+			function attempt() {
+				var m = order[i], my = ++token, hide = m === "ws" && hasTcp;
+				L("connecting by " + (m === "tcp" ? "TCP socket" : "WebSocket") + " (way " + (i + 1) + " of " + order.length + ")");
+				var saved = {};
+				if (hide) ["mozTCPSocket", "TCPSocket"].forEach(function (k) { try { saved[k] = Object.getOwnPropertyDescriptor(nav, k) || null; Object.defineProperty(nav, k, { value: undefined, configurable: true, writable: true }); } catch (e) {} });
+				try {
+					cur = orig.call(H, url, function () {
+						if (my !== token || dead) return; opened = true; clearTimeout(timer);
+						try { g.localStorage.setItem("wac-conn-ok", m); } catch (e) {}
+						L("connected to WhatsApp by " + (m === "tcp" ? "TCP socket" : "WebSocket")); onOpen();
+					}, function (d) { if (my === token) onData(d); }, function (r) {
+						if (my !== token || dead) return; clearTimeout(timer);
+						if (opened) return onClose(r);
+						next((m === "tcp" ? "TCP socket" : "WebSocket") + " failed (" + r + ")");
+					});
+				} catch (e) { setTimeout(function () { next("could not open: " + e); }, 0); }
+				finally { if (hide) ["mozTCPSocket", "TCPSocket"].forEach(function (k) { try { if (saved[k]) Object.defineProperty(nav, k, saved[k]); else delete nav[k]; } catch (e) {} }); }
+				timer = setTimeout(function () { if (my !== token || opened || dead) return; var c = cur; token++; try { c.close(); } catch (e) {} next((m === "tcp" ? "TCP socket" : "WebSocket") + ": no answer in 20 s"); }, 20000);
+			}
+			attempt();
+			return wrap;
+		};
+	}
+	g.__wacWrapHost = wrapHost;
 	g.__kaiLoad = function (base) {
+		wrapHost();
 		if (g.__kaiAsm) return Promise.resolve();
 		var prev = null, fails = 0;
 		try { prev = JSON.parse(g.localStorage.getItem("wac-stage") || "null"); fails = +(g.localStorage.getItem("wac-fails") || 0); } catch (e) {}

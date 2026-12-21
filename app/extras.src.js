@@ -735,6 +735,10 @@ optionsMenu = function () {
 		menu.items.splice(1, 0, ["Planner (scheduled, reminders, to-do)", plannerMenu], ["Calls", callHistory]);
 		menu.items = menu.items.filter(function (it) { return !/^Notifications/.test(typeof it[0] === "string" ? it[0] : (it[0] && it[0].text) || ""); });
 		menu.items.push(["App lock" + (lockOn() ? ": on" : ": off"), lockMenu]);
+		menu.items.push(["Connection: " + ({ auto: "Auto", tcp: "TCP socket", ws: "WebSocket" }[W.WACConn ? WACConn.get() : "auto"] || "Auto"), function () {
+			showMenu("Connect to WhatsApp by", [["Auto (TCP socket, then WebSocket)", function () { WACConn.set("auto"); toast("Auto - applies on the next connection"); }],
+				["TCP socket only", function () { WACConn.set("tcp"); toast("TCP socket - applies on the next connection"); }],
+				["WebSocket only", function () { WACConn.set("ws"); toast("WebSocket - applies on the next connection"); }]]); }]);
 		menu.items.push(["Quit WA Core", quitApp]);
 		menu.items.push(["Profile photos: " + (lsGet("wac-avatars", true) ? "on" : "off"), function () { lsSet("wac-avatars", !lsGet("wac-avatars", true)); avMem = {}; renderChats(); }]);
 		drawMenu();

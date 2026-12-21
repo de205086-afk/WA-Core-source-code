@@ -1,4 +1,4 @@
-WA Core 1.5.4 - full WhatsApp for KaiOS phones. No server. Unofficial; not made by or connected to WhatsApp or Meta.
+WA Core 1.6 - full WhatsApp for KaiOS phones. No server. Unofficial; not made by or connected to WhatsApp or Meta.
 
 WHAT IT IS
 ----------
@@ -16,6 +16,20 @@ Polls: create (single or multiple choice) and vote.
 Status: view your contacts' updates; post text, photo or video status.
 Also: location and contact cards, contact info and profile photos, block list, your own name / about / photo.
 Not included: voice and video calls (incoming calls are declined).
+
+NEW IN 1.6 - rebuilt engine for KaiOS 2.5
+-----------------------------------------
+Why the QR code never came on 2.5: the engine connected, then froze the app for minutes while doing the
+  encryption work, and the app's own heartbeat then restarted everything - over and over.
+Engine rebuilt: it now reads and writes its memory directly instead of calling a helper for every byte.
+  The same encryption work runs 17-20 times faster in Firefox 48 (the KaiOS 2.5 engine). The engine has a
+  fixed 48 MB memory, so nothing has to grow while it runs.
+Heartbeat fixed: a busy engine is waited for, never restarted.
+Connection fallbacks: WA Core tries the TCP socket first, then a WebSocket if TCP fails or gives no answer
+  in 20 seconds, and remembers which way worked. Options > Connection: Auto / TCP socket / WebSocket.
+  The debug log shows each attempt ("connecting by TCP socket (way 1 of 2)", "connected to WhatsApp by ...").
+Memory (Firefox 48 on a desktop, above the browser): first start about +137 MB (was +165 MB), later starts
+  about +114 MB (was +68 MB - the fixed 48 MB memory is the difference).
 
 NEW IN 1.5.4 - voice messages
 -----------------------------
