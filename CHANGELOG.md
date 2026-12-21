@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.2
+- New way: your network's proxy (typed in Options > Connection > Proxy, or the phone's own setting): HTTP CONNECT, then TLS inside the tunnel.
+- New way: WhatsApp's app port 5222 (g/e1/e8.whatsapp.net), raw frames, as a last resort.
+- Push wake-up: the phone's push service + tools/relay.js. The relay watches for 10 min after the phone drops and pushes a wake-up if WhatsApp sends anything.
+- A way only counts as working once WhatsApp answers the handshake (no more sticking to a socket that opens but stays silent).
+
 ## 1.6.1
 - Connection fallbacks: tries KaiOS TCP socket (2.5), TCP socket (3/4), WebSocket, then an optional relay you set.
 - Remembers the way that worked last; a silent way is dropped after 12 s (relay 15 s).

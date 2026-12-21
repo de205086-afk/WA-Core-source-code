@@ -1,3 +1,14 @@
+NEW IN 1.6.2 - MORE WAYS TO CONNECT
+- Proxy: if your school, work or carrier makes you use a proxy, type it in Options > Connection > Proxy
+  (like proxy.example.com:8080). WA Core can also read the phone's own proxy setting where KaiOS allows it.
+- WhatsApp port 5222: one more try on WhatsApp's own app port when everything else fails.
+  (It refused web connections in testing, so it's a last resort.)
+- Push wake-up: Options > Connection > Push wake-up. Your relay (tools/relay.js on GitHub) keeps listening
+  for 10 minutes after your phone loses its connection; if WhatsApp sends anything, it pushes a wake-up
+  and WA Core reconnects. If WA Core is closed you get a quiet "something new arrived" note instead -
+  it never pops open over what you're doing.
+- A way now only counts as working once WhatsApp actually answers, not just when the socket opens.
+
 NEW IN 1.6.1 - CONNECTION FALLBACKS
 - WA Core now tries every way it knows to reach WhatsApp, one after another:
   KaiOS TCP socket (2.5), KaiOS TCP socket (3/4), WebSocket, then your own relay if you set one.

@@ -572,10 +572,45 @@ function connectionMenu() {
 			if (u && !/^wss?:\/\/./.test(u)) return toast("It must start with wss:// or ws://");
 			C.setRelay(u); if (!u && C.get() === "relay") C.set("auto");
 			toast(u ? "Relay saved - Auto tries it after the other ways" : "Relay removed"); }],
+		["Proxy" + (C.proxy() ? ": " + C.proxy().slice(0, 24) + (C.sysProxy() && C.proxy() === C.sysProxy() ? " (phone)" : "") : " (none)"), function () {
+			var u = prompt("Proxy for the internet (host:port) - from your school, work or carrier.\nLeave empty to use the phone's own proxy setting, if any:", C.proxy() || "");
+			if (u === null) return; u = u.trim().replace(/^https?:\/\//, "");
+			if (u && !/^[^\/:\s]+:\d+$/.test(u)) return toast("Type it like proxy.example.com:8080");
+			C.setProxy(u); if (!C.proxy() && C.get() === "proxy") C.set("auto");
+			toast(C.proxy() ? "Proxy saved - Auto tries it after TCP and WebSocket" : "No proxy"); }],
+		["Use the proxy only", function () { if (!C.proxy()) return toast("Set a proxy first"); C.set("proxy"); toast("Proxy only - used from the next connection"); }],
+		["Push wake-up: " + (pushState() ), pushMenu],
 		["Use the relay only", function () { if (!C.relay()) return toast("Set a relay first"); C.set("relay"); toast("Relay only - used from the next connection"); }],
 		["Last status: " + (C.status || "not connected yet"), function () {}],
 		["Restart WA Core and reconnect now", function () { lifeLog("restarted by you to reconnect"); try { location.reload(); } catch (e) {} }]]);
 }
+/* 1.6.2: push wake-up. The phone's own push service (no WA Core server) can wake WA Core when your relay sees
+   WhatsApp traffic for you while the phone is disconnected. The push only says "wake up"; messages still come
+   over the normal connection. */
+function pushState() { var e = ""; try { e = localStorage.getItem("wac-push") || ""; } catch (x) {} return e ? "on" + (W.WACConn && W.WACConn.relay() ? "" : " (needs a relay)") : "off"; }
+function pushOn(quiet) {
+	if (!navigator.serviceWorker) { if (!quiet) toast("No push service on this phone"); return; }
+	navigator.serviceWorker.ready.then(function (reg) {
+		if (!reg.pushManager) throw new Error("no push service");
+		return reg.pushManager.getSubscription().then(function (s) { return s || reg.pushManager.subscribe({ userVisibleOnly: true }); });
+	}).then(function (s) {
+		try { localStorage.setItem("wac-push", s.endpoint); } catch (x) {}
+		lifeLog("push wake-up ready"); if (!quiet) toast(W.WACConn && W.WACConn.relay() ? "Push wake-up on - your relay can now wake WA Core" : "Push wake-up on - set a relay so something can send the wake-up");
+	})["catch"](function (e) { if (!quiet) toast("Push wake-up failed: " + (e && e.message || e)); lifeLog("push wake-up: " + e); });
+}
+function pushMenu() {
+	var on = /^on/.test(pushState());
+	showMenu("Push wake-up", [
+		[on ? "Renew push wake-up" : "Turn on push wake-up", function () { pushOn(false); }],
+		["Turn off", function () { try { localStorage.removeItem("wac-push"); } catch (x) {}
+			if (navigator.serviceWorker) navigator.serviceWorker.ready.then(function (r) { return r.pushManager && r.pushManager.getSubscription(); }).then(function (s) { if (s) s.unsubscribe(); })["catch"](function () {});
+			toast("Push wake-up off"); }],
+		["How it works: your relay (tools/relay.js) keeps watching for 10 min after the phone drops, and pushes a wake-up if WhatsApp sends anything", function () {}]]);
+}
+try { if (localStorage.getItem("wac-push")) setTimeout(function () { pushOn(true); }, 30000); } catch (x) {}
+try { if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", function (e) {
+	if (e.data && e.data.type === "wake") { lifeLog("push wake-up received"); if (W.__wacKick) W.__wacKick("push wake-up"); }
+}); } catch (x) {}
 function quitApp() { if (!confirm("Quit WA Core? You won't get notifications until you open it again.")) return; lifeLog("quit by you"); try { scheduleAlarm(); } catch (e) {} try { window.close(); } catch (e) {} }
 
 /* ================= 1.5.4: voice messages ================= */

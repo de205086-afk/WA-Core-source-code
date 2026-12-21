@@ -60,6 +60,16 @@ subscribeAlarm();
 self.addEventListener("push", function (e) {
 	var d = {};
 	try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : "" }; }
+	/* 1.6.2: an empty push (or {wake:1}) from your relay = "WhatsApp sent something, reconnect".
+	   A running WA Core (hidden is fine) reconnects at once; a closed one gets a quiet note, never opened over you. */
+	if (!d || d.wake || (!d.title && !d.body)) {
+		e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+			if (list && list.length) { list.forEach(function (c) { try { c.postMessage({ type: "wake" }); } catch (x) {} }); return; }
+			return self.registration.showNotification("WhatsApp", { body: "Something new arrived - open WA Core to get it", tag: "wac-wake", icon: "/icons/icon-112.png",
+				data: { jid: "" }, mozbehavior: { showOnlyOnce: true } });
+		}));
+		return;
+	}
 	e.waitUntil(self.registration.showNotification(d.title || "New message", {
 		body: d.body || "Open WA Lite to read it", tag: d.jid || "wabridge", icon: "/icons/icon-112.png",
 		data: { jid: d.jid || "" }, mozbehavior: { vibrationPattern: [200, 100, 200], showOnlyOnce: true }
