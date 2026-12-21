@@ -1,3 +1,14 @@
+NEW IN 1.6.1 - CONNECTION FALLBACKS
+- WA Core now tries every way it knows to reach WhatsApp, one after another:
+  KaiOS TCP socket (2.5), KaiOS TCP socket (3/4), WebSocket, then your own relay if you set one.
+- The way that worked last time is tried first next time.
+- A way that's silent for 12 seconds is dropped and the next one is tried.
+- If every way fails, it checks your internet (offline / blocked / slow / fine),
+  tells you on screen, and tries again after 5 s, 15 s, 30 s, 1 min, 2 min, then every 5 min.
+- When your phone gets signal back, it tries again straight away.
+- Options > Connection: pick Auto, TCP only, WebSocket only, set a relay (wss:// address),
+  use the relay only, see the last status, or restart and reconnect now.
+
 WA Core 1.6 - full WhatsApp for KaiOS phones. No server. Unofficial; not made by or connected to WhatsApp or Meta.
 
 WHAT IT IS

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.1
+- Connection fallbacks: tries KaiOS TCP socket (2.5), TCP socket (3/4), WebSocket, then an optional relay you set.
+- Remembers the way that worked last; a silent way is dropped after 12 s (relay 15 s).
+- When every way fails: checks the internet, shows why on screen, retries after 5 s, 15 s, 30 s, 1 min, 2 min, then every 5 min.
+- Retries right away when the phone comes back online.
+- New Options > Connection menu (Auto / TCP only / WebSocket only / relay / relay only / status / reconnect).
+
 ## 1.6.0
 - **KaiOS 2.5 fixed:** the engine now uses direct memory access (fixed 48 MB heap) instead of a JS helper call per memory read/write. Crypto runs 17–20x faster in Firefox 48, so the app no longer freezes for minutes after connecting.
 - The heartbeat no longer restarts a busy in-phone engine (that restart loop is why the QR never appeared).

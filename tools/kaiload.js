@@ -23,46 +23,104 @@
 		x.send();
 	}
 	function L(t) { try { if (g.WALog) g.WALog.add("[engine] " + t); else console.log("[engine] " + t); } catch (e) {} }
-	function msg(t) { var el = document.getElementById("pairMsg"); if (el && !/Scan/.test(el.textContent)) el.textContent = t; }
+	function msg(t) { if (typeof document === "undefined") return; var el = document.getElementById("pairMsg"); if (el && !/Scan/.test(el.textContent)) el.textContent = t; }
 	/* startup stages are saved as they happen: if a start never got past compiling (the phone ran out of memory
 	   and KaiOS closed the app), the next starts know it. Two such starts in a row -> use plain JavaScript. */
 	function stage(s) { try { g.localStorage.setItem("wac-stage", JSON.stringify({ s: s, t: Date.now(), asm: useAsm() })); } catch (e) {} }
 	g.WACStage = stage;
 
-	/* ---- connection fallbacks: TCP socket (KaiOS) -> WebSocket, the way that worked last time first.
-	   Options > Connection picks Auto, TCP only or WebSocket only. ---- */
+	/* ---- connection fallbacks. Every connection walks a ladder of ways to reach WhatsApp, best first:
+	     1. KaiOS TCP socket (mozTCPSocket, KaiOS 2.5)      2. KaiOS TCP socket (TCPSocket, KaiOS 3/4)
+	     3. the browser's WebSocket                       4. your relay (Options > Connection > Relay), if set
+	   The way that worked last time goes first. Each connection attempt uses the next way; a way that fails, or
+	   is silent for 12 s (relay 15 s), hands over to the next.
+	   When every way fails: a quick internet check says why (no internet / WhatsApp not answering), then the
+	   ladder runs again after 5 s, 15 s, 30 s, 1 min, 2 min, then every 5 min - and straight away when the
+	   phone comes back online. Options > Connection: Auto, or one way only. ---- */
 	function connPref() { try { return g.localStorage.getItem("wac-conn") || "auto"; } catch (e) { return "auto"; } }
-	g.WACConn = { get: connPref, set: function (v) { try { g.localStorage.setItem("wac-conn", v); } catch (e) {} } };
+	function relayUrl() { try { return g.localStorage.getItem("wac-relay") || ""; } catch (e) { return ""; } }
+	var NAMES = { moz: "TCP socket", b2g: "TCP socket (KaiOS 3)", ws: "WebSocket", relay: "your relay" };
+	g.WACConn = { get: connPref, set: function (v) { try { g.localStorage.setItem("wac-conn", v); } catch (e) {} },
+		relay: relayUrl, setRelay: function (u) { try { if (u) g.localStorage.setItem("wac-relay", u); else g.localStorage.removeItem("wac-relay"); } catch (e) {} },
+		status: "" };
+	var BACKOFF = [5, 15, 30, 60, 120, 300];
+	function probe(done) {   /* is there internet at all, and does web.whatsapp.com answer over HTTPS? */
+		var answered = false, finish = function (r) { if (!answered) { answered = true; done(r); } };
+		try {
+			var x = new XMLHttpRequest({ mozSystem: true }); x.open("HEAD", "https://web.whatsapp.com/?wac=" + Date.now(), true); x.timeout = 10000;
+			x.onload = function () { finish("internet works and WhatsApp's website answers (HTTP " + x.status + ")"); };
+			x.onerror = function () { finish(g.navigator && g.navigator.onLine === false ? "the phone is offline" : "no answer from WhatsApp - no internet, or WhatsApp is blocked on this network"); };
+			x.ontimeout = function () { finish("the internet check timed out - the connection is very slow or blocked"); };
+			x.send();
+		} catch (e) { finish("could not check the internet (" + e + ")"); }
+		setTimeout(function () { finish("the internet check timed out"); }, 12000);
+	}
 	function wrapHost() {
 		var H = g.KaiHost; if (!H || H.__ladder) return; H.__ladder = 1;
 		var orig = H.openSocket, nav = g.navigator || {};
-		H.openSocket = function (url, onOpen, onData, onClose) {
-			var hasTcp = !!(nav.mozTCPSocket || nav.TCPSocket), pref = connPref(), ok = "";
+		function ways() {
+			var list = [], pref = connPref(), ok = "";
 			try { ok = g.localStorage.getItem("wac-conn-ok") || ""; } catch (e) {}
-			var order = !hasTcp || pref === "ws" ? ["ws"] : pref === "tcp" ? ["tcp"] : ok === "ws" ? ["ws", "tcp"] : ["tcp", "ws"];
-			var i = 0, cur = null, opened = false, dead = false, timer = 0, token = 0;
-			var wrap = { send: function (d) { if (cur) cur.send(d); }, close: function () { dead = true; clearTimeout(timer); if (cur) { try { cur.close(); } catch (e) {} } } };
-			function next(why) { if (dead || opened) return; if (i + 1 < order.length) { i++; L(why + " - trying " + (order[i] === "tcp" ? "the TCP socket" : "a WebSocket")); attempt(); } else { L(why); onClose(why); } }
-			function attempt() {
-				var m = order[i], my = ++token, hide = m === "ws" && hasTcp;
-				L("connecting by " + (m === "tcp" ? "TCP socket" : "WebSocket") + " (way " + (i + 1) + " of " + order.length + ")");
-				var saved = {};
-				if (hide) ["mozTCPSocket", "TCPSocket"].forEach(function (k) { try { saved[k] = Object.getOwnPropertyDescriptor(nav, k) || null; Object.defineProperty(nav, k, { value: undefined, configurable: true, writable: true }); } catch (e) {} });
-				try {
-					cur = orig.call(H, url, function () {
-						if (my !== token || dead) return; opened = true; clearTimeout(timer);
-						try { g.localStorage.setItem("wac-conn-ok", m); } catch (e) {}
-						L("connected to WhatsApp by " + (m === "tcp" ? "TCP socket" : "WebSocket")); onOpen();
-					}, function (d) { if (my === token) onData(d); }, function (r) {
-						if (my !== token || dead) return; clearTimeout(timer);
-						if (opened) return onClose(r);
-						next((m === "tcp" ? "TCP socket" : "WebSocket") + " failed (" + r + ")");
-					});
-				} catch (e) { setTimeout(function () { next("could not open: " + e); }, 0); }
-				finally { if (hide) ["mozTCPSocket", "TCPSocket"].forEach(function (k) { try { if (saved[k]) Object.defineProperty(nav, k, saved[k]); else delete nav[k]; } catch (e) {} }); }
-				timer = setTimeout(function () { if (my !== token || opened || dead) return; var c = cur; token++; try { c.close(); } catch (e) {} next((m === "tcp" ? "TCP socket" : "WebSocket") + ": no answer in 20 s"); }, 20000);
+			if (nav.mozTCPSocket) list.push("moz");
+			if (nav.TCPSocket && nav.TCPSocket !== nav.mozTCPSocket) list.push("b2g");
+			if (g.WebSocket) list.push("ws");
+			if (relayUrl()) list.push("relay");
+			if (pref === "tcp") list = list.filter(function (w) { return w === "moz" || w === "b2g"; });
+			else if (pref === "ws") list = list.filter(function (w) { return w === "ws"; });
+			else if (pref === "relay") list = list.filter(function (w) { return w === "relay"; });
+			if (ok && list.indexOf(ok) > 0) { list.splice(list.indexOf(ok), 1); list.unshift(ok); }
+			return list.length ? list : ["ws"];
+		}
+		/* open one way: hide the TCP flavours this way must not use, so the host's own picker lands on ours */
+		function openWay(w, url, a, b, c) {
+			var hideKeys = w === "moz" ? ["TCPSocket"] : w === "b2g" ? ["mozTCPSocket"] : ["mozTCPSocket", "TCPSocket"], saved = {};
+			if (w === "relay") url = relayUrl();
+			if (w === "b2g") { saved.__moz = Object.getOwnPropertyDescriptor(nav, "mozTCPSocket") || null; }
+			hideKeys.forEach(function (k) { try { saved[k] = Object.getOwnPropertyDescriptor(nav, k) || null; Object.defineProperty(nav, k, { value: undefined, configurable: true, writable: true }); } catch (e) {} });
+			try { return orig.call(H, url, a, b, c); }
+			finally { hideKeys.forEach(function (k) { try { if (saved[k]) Object.defineProperty(nav, k, saved[k]); else delete nav[k]; } catch (e) {} }); }
+		}
+		/* the ladder lives across connection attempts: each attempt the engine makes uses the next way, so a
+		   way that fails never blocks the others, and a full round of failures pauses before the next round */
+		var L8 = { idx: 0, fails: 0, holdUntil: 0, holdTimer: 0, holdStart: null };
+		try { g.addEventListener("online", function () { if (L8.holdUntil > Date.now() || L8.holdStart) { L("phone is back online - trying again now"); L8.holdUntil = 0; if (L8.holdStart) { clearTimeout(L8.holdTimer); var f = L8.holdStart; L8.holdStart = null; f(); } } }); } catch (e) {}
+		H.openSocket = function (url, onOpen, onData, onClose) {
+			var list = ways(); if (L8.idx >= list.length) L8.idx = 0;
+			var w = list[L8.idx], cur = null, opened = false, dead = false, done = false, timer = 0, limit = w === "relay" ? 15000 : 12000;
+			function fail(why, tell) {
+				if (done) return; done = true; clearTimeout(timer);
+				L8.fails++; L8.idx = (L8.idx + 1) % list.length;
+				if (L8.fails % list.length === 0) {
+					var round = L8.fails / list.length, wait = BACKOFF[Math.min(round - 1, BACKOFF.length - 1)];
+					L8.holdUntil = Date.now() + wait * 1000;
+					L("every way failed (" + why + ") - checking the internet");
+					probe(function (r) { g.WACConn.status = r; L("internet check: " + r + ". Next try in " + wait + " s");
+						msg("Can't reach WhatsApp: " + r + ".\nTrying again in " + wait + " s (Options > Connection for other ways)."); });
+				} else L(why + " - next try: " + NAMES[list[L8.idx]]);
+				if (tell) onClose(why);
 			}
-			attempt();
+			var wrap = { send: function (d) { if (cur) cur.send(d); },
+				close: function () { if (dead) return; dead = true; clearTimeout(timer); if (L8.holdStart === start) { clearTimeout(L8.holdTimer); L8.holdStart = null; }
+					if (!opened && cur) fail(NAMES[w] + ": stopped before it connected", false); if (cur) { try { cur.close(); } catch (e) {} } } };
+			function start() {
+				if (dead) return;
+				L("connecting by " + NAMES[w] + " (way " + (L8.idx + 1) + " of " + list.length + ")");
+				try {
+					cur = openWay(w, url, function () {
+						if (dead || done) return; opened = true; clearTimeout(timer); L8.fails = 0; L8.holdUntil = 0; g.WACConn.status = "connected by " + NAMES[w];
+						try { g.localStorage.setItem("wac-conn-ok", w); } catch (e) {}
+						L("connected to WhatsApp by " + NAMES[w]); onOpen();
+					}, function (d) { if (!dead) onData(d); }, function (r) {
+						if (dead) return;
+						if (opened) return onClose(r);
+						fail(NAMES[w] + " failed (" + r + ")", true);
+					});
+				} catch (e) { setTimeout(function () { fail(NAMES[w] + " could not open (" + e + ")", true); }, 0); return; }
+				timer = setTimeout(function () { if (opened || dead || done) return; try { cur.close(); } catch (e) {} fail(NAMES[w] + ": no answer in " + limit / 1000 + " s", true); }, limit);
+			}
+			var hold = L8.holdUntil - Date.now();
+			if (hold > 0) { L("waiting " + Math.ceil(hold / 1000) + " s before the next try"); L8.holdStart = start; L8.holdTimer = setTimeout(function () { if (L8.holdStart === start) { L8.holdStart = null; start(); } }, hold); }
+			else start();
 			return wrap;
 		};
 	}
