@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.5
+- Location messages: Open in maps / OpenStreetMap / Copy coordinates from the message menu.
+- Finding your location: fast network fix and GPS in parallel, up to 2 min for a cold GPS, clear reason on failure.
+- (Leaving a group's "invalid state" error was the KaiOS 2.5 storage bug fixed in 1.6.3.)
+
 ## 1.6.4
 - Forwarding, event RSVPs and quoted replies read saved messages, so they were broken on KaiOS 2.5 by the storage bug fixed in 1.6.3.
 - Forwarding a text message that isn't saved on the phone sends its text instead of failing.

@@ -1,3 +1,11 @@
+NEW IN 1.6.5 - LOCATION
+- Received locations can be opened: select the message > Options > "Open in maps",
+  "Open in OpenStreetMap" or "Copy coordinates".
+- Finding your location works better on KaiOS: a quick Wi-Fi/cell position and real GPS are tried at the
+  same time, a cold GPS gets up to 2 minutes (with a seconds counter), and if it fails you're told exactly
+  why (location not allowed, Location switched off, or GPS too slow).
+- Leaving a group showed an "invalid state" error on KaiOS 2.5 - that was the storage bug fixed in 1.6.3.
+
 NEW IN 1.6.4 - FORWARDING AND EVENTS
 - Forwarding and replying to events (Going / Maybe / Not going) failed on KaiOS 2.5 because of the storage
   bug fixed in 1.6.3 - replies that quote a message used it too. All of these work again.

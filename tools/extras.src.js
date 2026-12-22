@@ -299,11 +299,37 @@ function sendPlace() {
 	if (name === null) return;
 	var addr = name ? (prompt("Address (optional):", "") || "") : "";
 	toast("Finding your location...");
-	navigator.geolocation.getCurrentPosition(function (p) {
+	findMe(function (p) {
 		var cid = "c" + Date.now(), label = [name, addr].filter(Boolean).join(", ");
 		addMessage({ jid: current, cid: cid, text: (label || "Location") + " (" + p.coords.latitude.toFixed(5) + ", " + p.coords.longitude.toFixed(5) + ")", fromMe: true, time: Date.now(), pending: true, type: "location" }); refreshFor(current);
 		send({ type: "send_location", jid: current, cid: cid, lat: p.coords.latitude, lon: p.coords.longitude, name: label });
-	}, function () { toast("Couldn't get your location - is GPS on?"); }, { enableHighAccuracy: true, timeout: 30000 });
+	});
+}
+/* 1.6.5: location that works on KaiOS: try a fast fix (Wi-Fi/cell or a recent one) and real GPS together,
+   use the first answer, keep waiting up to 2 minutes for a cold GPS, and say exactly what went wrong */
+function findMe(done) {
+	if (!navigator.geolocation) return toast("No location on this phone");
+	var over = false, fails = 0, why = "", t0 = Date.now(), tick = setInterval(function () { if (!over) toast("Finding your location... " + Math.round((Date.now() - t0) / 1000) + " s"); }, 10000);
+	function ok(p) { if (over) return; over = true; clearInterval(tick); log("[location] fix " + Math.round(p.coords.accuracy || 0) + " m"); done(p); }
+	function bad(e) { if (over) return; why = e && e.code === 1 ? "WA Core isn't allowed to use location - allow it in Settings > Privacy > Location" : e && e.code === 2 ? "No GPS or network position - turn Location on (Settings > Privacy > Location) and try near a window" : "GPS took too long - try outside or near a window";
+		if (++fails >= 2 || (e && e.code === 1)) { over = true; clearInterval(tick); toast(why); log("[location] " + why); } }
+	try { navigator.geolocation.getCurrentPosition(ok, bad, { enableHighAccuracy: false, maximumAge: 10 * 60e3, timeout: 20000 }); } catch (e) { fails++; }
+	try { navigator.geolocation.getCurrentPosition(ok, bad, { enableHighAccuracy: true, maximumAge: 0, timeout: 120000 }); } catch (e) { bad({}); }
+}
+sendLocation = function () {
+	toast("Finding your location...");
+	findMe(function (p) {
+		var cid = "c" + Date.now();
+		addMessage({ jid: current, cid: cid, text: "Location " + p.coords.latitude.toFixed(5) + ", " + p.coords.longitude.toFixed(5), fromMe: true, time: Date.now(), pending: true, type: "location" }); refreshFor(current);
+		send({ type: "send_location", jid: current, cid: cid, lat: p.coords.latitude, lon: p.coords.longitude });
+	});
+};
+/* the latitude/longitude of a location message, from the "Location 12.34567, -1.23456" text WA Core shows */
+function latLon(m) {
+	if (!m || (m.type !== "location" && m.type !== "live_location" && !/^Location -?\d/.test(m.text || ""))) return null;
+	var x = /(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/.exec(String(m.text || ""));
+	if (!x) return null; var la = +x[1], lo = +x[2];
+	return Math.abs(la) <= 90 && Math.abs(lo) <= 180 ? { lat: la, lon: lo } : null;
 }
 /* YouTube links: a preview card under the message, opens in the browser */
 var YT = /(?:youtube\.com\/(?:watch\?(?:[^ ]*&)?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/;
@@ -786,6 +812,11 @@ msgMenu = function (m) {
 	var add = [];
 	if (m.type === "poll" && m.poll && m.poll.options) add.push(["Poll results", function () { pollResults(m); }]);
 	if (m.type === "event" && m.event) add.push(["Event: reply / remind", function () { eventMenu(m); }]);
+	var ll = latLon(m); if (ll) {
+		add.unshift(["Open in maps", function () { openUrl("https://www.google.com/maps/search/?api=1&query=" + ll.lat + "," + ll.lon); }]);
+		add.push(["Open in OpenStreetMap", function () { openUrl("https://www.openstreetmap.org/?mlat=" + ll.lat + "&mlon=" + ll.lon + "#map=17/" + ll.lat + "/" + ll.lon); }]);
+		add.push(["Copy coordinates", function () { try { var t = document.createElement("textarea"); t.value = ll.lat + ", " + ll.lon; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); toast("Copied " + t.value); } catch (e) { toast(ll.lat + ", " + ll.lon); } }]);
+	}
 	if (m.type === "sticker" && m.id) add.push(["Save sticker to my stickers", function () { dbGet("stickers", "m:" + m.id).then(function (s) { if (s) { dbPut("stickers", "s:" + hashBytes(s.data), { data: s.data, t: Date.now() }); toast("Saved"); } else { loadSticker(m); toast("Loading the sticker - try again in a moment"); } }); }]);
 	if (YT.test(String(m.text || m.caption || ""))) add.push(["Open YouTube video", function () { openYouTube(m); }]);
 	add.push(["Remind me about this", function () { remindMe(m); }]);
