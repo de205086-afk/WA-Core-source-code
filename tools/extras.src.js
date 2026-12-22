@@ -219,7 +219,7 @@ function paint(cv, d) {
 	cv.width = d.w; cv.height = d.h;
 	var ctx = cv.getContext("2d"), frames = d.frames, i = 0, a = { t: 0 };
 	var draw = function () { var f = frames[i], id = ctx.createImageData(d.w, d.h); id.data.set(f.rgba); ctx.clearRect(0, 0, d.w, d.h); ctx.putImageData(id, 0, 0);
-		if (frames.length > 1 && page === "chat" && !document.hidden) { i = (i + 1) % frames.length; a.t = setTimeout(draw, Math.max(60, f.delay)); } };
+		if (frames.length > 1 && (page === "chat" || cv.id === "stkv") && !document.hidden && cv.parentNode) { i = (i + 1) % frames.length; a.t = setTimeout(draw, Math.max(60, f.delay)); } };
 	anims.push(a); draw();
 }
 function drawStickers() {
@@ -646,10 +646,43 @@ startVoice = function () {
 /* playback: a proper player - time, progress bar, Left/Right skip 5 s, speed on 1 / 1.5 / 2x */
 var _showMedia = showMedia, vSpeed = 1, vTick = 0;
 function fmtS(t) { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ":" + ("0" + t % 60).slice(-2); }
+/* 1.6.3: loud voice messages. The media volume channel (not the quiet "normal" one), full element volume,
+   then Web Audio: about 4x gain into a limiter, so quiet recordings get much louder without crackling. */
+var boostCtx = null, BOOST = 4;
+function loud(a) {
+	try { a.mozAudioChannelType = "content"; } catch (e) {}
+	a.volume = 1;
+	var AC = W.AudioContext || W.webkitAudioContext; if (!AC || a.__boost) return;
+	try {
+		if (!boostCtx) { try { boostCtx = new AC({ mozAudioChannelType: "content" }); } catch (e) { boostCtx = new AC(); } }
+		/* only route through the boost once the audio engine is really running - never risk silence */
+		if (boostCtx.state && boostCtx.state !== "running") {
+			if (boostCtx.resume) try { boostCtx.resume(); } catch (e) {}
+			var tries = 0, wait = setInterval(function () { if (a.__boost || !a.parentNode || ++tries > 20) return clearInterval(wait);
+				if (boostCtx.state === "running") { clearInterval(wait); loud(a); } }, 100);
+			return;
+		}
+		var src = boostCtx.createMediaElementSource(a), g = boostCtx.createGain(), lim = boostCtx.createDynamicsCompressor();
+		g.gain.value = BOOST;
+		lim.threshold.value = -6; lim.knee.value = 4; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.15;
+		src.connect(g); g.connect(lim); lim.connect(boostCtx.destination); a.__boost = 1;
+		if (boostCtx.resume) boostCtx.resume();
+	} catch (e) { log("[voice] boost off: " + e); }
+}
 showMedia = function (r) {
+	/* stickers on KaiOS 2.5: the browser can't show WebP, so the engine decodes it onto a canvas */
+	if (viewer && viewer.id === r.id && /webp/.test(r.mime || "") && canWebp === false) {
+		var bin = atob(r.data), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+		var d = decodeTo(u), blob = new Blob([u], { type: "image/webp" });
+		viewer = { id: r.id, blob: blob, mime: r.mime, file: r.file || "sticker.webp" };
+		if (!d) { showViewerHTML('<div class="vload">Couldn\'t show this sticker</div>'); soft("Back", "", "Save"); return; }
+		showViewerHTML('<canvas class="stkbig" id="stkv"></canvas>'); stopAnims(); paint($("stkv"), d); soft("Back", "", "Save"); return;
+	}
+	if (/^audio\//.test(r.mime || "")) r = { id: r.id, data: r.data, file: r.file, mime: /ogg|opus/.test(r.mime) ? "audio/ogg" : r.mime };
 	_showMedia(r);
 	if (!viewer || !/^audio\//.test(viewer.mime || "")) return;
 	var v = $("viewer"), a = $("vp"); if (!v || !a) return;
+	loud(a);
 	v.querySelector(".aud").insertAdjacentHTML("beforeend", '<div class="vbar"><i id="vbi"></i></div><div class="vtime"><span id="vcur">0:00</span><span id="vdur"></span></div><div class="vhint">Left/Right: 5 s &middot; 3: speed <b id="vsp">' + vSpeed + "x</b></div>");
 	a.playbackRate = vSpeed;
 	clearInterval(vTick);
@@ -690,7 +723,7 @@ handle = function (m) {
 	if (m.type === "community_groups") return showCommunityGroups(m);
 	if (m.type === "call") { lastCall = { id: m.id, jid: m.from, name: m.name, video: m.video, done: false }; }
 	if (m.type === "call_end" && lastCall && !lastCall.done && (!m.id || m.id === lastCall.id)) { lastCall.done = true; logCall(lastCall, "incoming (not answered here)"); }
-	if (m.type === "media" && stkWait[m.id]) { try { gotSticker(m.id, b64bytes(m.data)); } catch (e) { log("sticker: " + e); } return; }
+	if (m.type === "media" && stkWait[m.id]) { try { gotSticker(m.id, b64bytes(m.data)); } catch (e) { log("sticker: " + e); } if (!viewer || viewer.id !== m.id) return; }
 	if (m.type === "message" && m.item && (m.item.type === "poll_vote" || m.item.type === "event_rsvp")) return;
 	if (m.type === "history" && m.items) m.items = m.items.filter(function (x) { return x.type !== "poll_vote" && x.type !== "event_rsvp"; });
 	if (m.type === "auth_ok" || (m.type === "state" && m.state === "open")) setTimeout(function () { pumpAvatars(); runDue(); }, 2000);

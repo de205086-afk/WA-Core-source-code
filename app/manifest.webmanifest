@@ -35,7 +35,7 @@
     }
   ],
   "b2g_features": {
-    "version": "1.6.2",
+    "version": "1.6.3",
     "type": "privileged",
     "origin": "wacore",
     "subtitle": "WhatsApp, light",
@@ -86,6 +86,9 @@
       },
       "tcp-socket": {
         "description": "Connect to WhatsApp"
+      },
+      "audio-channel-content": {
+        "description": "Play voice messages loudly through the media volume"
       }
     },
     "serviceworker": {

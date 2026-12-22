@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.6.3
+- KaiOS 2.5: fixed the phone's message store. It handed an open save across a promise, and Gecko 48 had
+  already closed it ("TransactionInactiveError" / "InvalidStateError"). In Firefox 48 the old code failed
+  60 of 60 saves; the new code passes 60 of 60. Reads and writes now happen in one step, with a retry and reconnect.
+- This also fixes stickers and voice messages not opening, and poll votes not showing (all read saved messages).
+- Stickers open full-screen on KaiOS 2.5 (engine-decoded WebP on a canvas, animated).
+- Louder voice messages: media volume channel, full volume, ~4x Web Audio gain with a limiter
+  (only switched on once the audio engine is running, so it can't go silent).
+
 ## 1.6.2
 - New way: your network's proxy (typed in Options > Connection > Proxy, or the phone's own setting): HTTP CONNECT, then TLS inside the tunnel.
 - New way: WhatsApp's app port 5222 (g/e1/e8.whatsapp.net), raw frames, as a last resort.

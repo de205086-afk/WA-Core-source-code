@@ -1,3 +1,11 @@
+NEW IN 1.6.3 - KAIOS 2.5 FIXES
+- Fixed "A request was placed against a transaction which is not active" and "An attempt was made to use
+  an object that is no longer usable". Saving and reading chats failed every time on KaiOS 2.5, worst in groups.
+- That same bug stopped stickers and voice messages from opening and poll votes from showing - fixed with it.
+- Stickers now open full-screen on KaiOS 2.5 too (drawn by WA Core, animated ones move).
+- Voice messages are much louder: they play on the media volume, at full volume, boosted about 4x
+  with a limiter so they don't crackle.
+
 NEW IN 1.6.2 - MORE WAYS TO CONNECT
 - Proxy: if your school, work or carrier makes you use a proxy, type it in Options > Connection > Proxy
   (like proxy.example.com:8080). WA Core can also read the phone's own proxy setting where KaiOS allows it.
