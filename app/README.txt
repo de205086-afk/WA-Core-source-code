@@ -1,3 +1,10 @@
+NEW IN 1.6.4 - FORWARDING AND EVENTS
+- Forwarding and replying to events (Going / Maybe / Not going) failed on KaiOS 2.5 because of the storage
+  bug fixed in 1.6.3 - replies that quote a message used it too. All of these work again.
+- Forwarding a text message that was never saved on the phone now forwards its text instead of failing.
+- If an event can't be sent you now see why ("Event not sent: ...") and the bubble says "not sent"
+  instead of spinning forever.
+
 NEW IN 1.6.3 - KAIOS 2.5 FIXES
 - Fixed "A request was placed against a transaction which is not active" and "An attempt was made to use
   an object that is no longer usable". Saving and reading chats failed every time on KaiOS 2.5, worst in groups.

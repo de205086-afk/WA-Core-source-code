@@ -648,7 +648,7 @@ function chatActions() {
 }
 function forwardMsg(m) {
 	var list = chats.slice(0, 60);
-	showMenu("Forward to", list.map(function (c) { return [c.name || c.jid, function () { send({ type: "forward", id: m.id, to: c.jid }); }]; }));
+	showMenu("Forward to", list.map(function (c) { return [c.name || c.jid, function () { send({ type: "forward", id: m.id, to: c.jid, text: m.media ? "" : (m.text || "") }); }]; }));
 }
 function showMessageList(title, items) {
 	if (!items.length) return showMenu(title, [["Nothing here yet", function () {}]]);

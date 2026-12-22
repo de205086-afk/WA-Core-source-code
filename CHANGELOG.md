@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.4
+- Forwarding, event RSVPs and quoted replies read saved messages, so they were broken on KaiOS 2.5 by the storage bug fixed in 1.6.3.
+- Forwarding a text message that isn't saved on the phone sends its text instead of failing.
+- A failed event shows "Event not sent: <reason>" and the bubble is marked "not sent" instead of staying pending.
+
 ## 1.6.3
 - KaiOS 2.5: fixed the phone's message store. It handed an open save across a promise, and Gecko 48 had
   already closed it ("TransactionInactiveError" / "InvalidStateError"). In Firefox 48 the old code failed

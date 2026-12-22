@@ -726,6 +726,8 @@ handle = function (m) {
 	if (m.type === "media" && stkWait[m.id]) { try { gotSticker(m.id, b64bytes(m.data)); } catch (e) { log("sticker: " + e); } if (!viewer || viewer.id !== m.id) return; }
 	if (m.type === "message" && m.item && (m.item.type === "poll_vote" || m.item.type === "event_rsvp")) return;
 	if (m.type === "history" && m.items) m.items = m.items.filter(function (x) { return x.type !== "poll_vote" && x.type !== "event_rsvp"; });
+	if (m.type === "send_failed" && m.cid) { var fm = null, fj2 = null; for (var fj in msgs) (msgs[fj] || []).forEach(function (x) { if (x.cid === m.cid) { fm = x; fj2 = fj; } });
+		if (fm) { fm.pending = false; fm.failed = true; fm.text = (fm.text || "") + " (not sent)"; refreshFor(fj2); } return; }
 	if (m.type === "auth_ok" || (m.type === "state" && m.state === "open")) setTimeout(function () { pumpAvatars(); runDue(); }, 2000);
 	return _handle(m);
 };
