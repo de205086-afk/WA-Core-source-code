@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.1
+- QR image: integer pixels per module, remainder added to the quiet zone (was 3/4-pixel mixed squares at 240 px).
+  OpenCV decode of WhatsApp-length codes: 120 px sharp 2/3 -> 3/3; blurred 176 px 1/3 -> 3/3.
+
 ## 1.7.0
 - KaiOS 2.5 engine is basics-only: removed exports for polls, events, sticker decoding (image-webp dropped),
   status posting, communities, business profiles, pin/star/edit, contact cards, disappearing timers and

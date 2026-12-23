@@ -1,3 +1,8 @@
+NEW IN 1.7.1 - SHARPER QR CODE
+- Every square of the QR code is now the same whole number of pixels, with the leftover space in the white
+  border. Before, squares came out a mix of 3 and 4 pixels on a 240-pixel screen, which cameras struggle with.
+  In tests with a real QR reader, small and blurry codes now read where they used to fail.
+
 NEW IN 1.7.0 - KAIOS 2.5 BASICS-ONLY ENGINE
 - To fit phones like the Alcatel 3088X, the KaiOS 2.5 version now only has the basics:
   chats, groups, text, photos, videos, voice notes, documents, replies, reactions, forwarding, delete,

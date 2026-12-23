@@ -88,7 +88,11 @@ function image(text, px, qz) {
 	function u32(o, v) { b[o] = v & 255; b[o + 1] = (v >>> 8) & 255; b[o + 2] = (v >>> 16) & 255; b[o + 3] = (v >>> 24) & 255; }
 	b[0] = 66; b[1] = 77; u32(2, size); u32(10, head); u32(14, 40); u32(18, W); u32(22, W); b[26] = 1; b[28] = 1; u32(34, row * W);
 	u32(54, 0x000000); u32(58, 0xffffff);              /* palette: 0 = black, 1 = white */
-	var map = []; for (x = 0; x < W; x++) map.push(Math.floor(x * n / W) - quiet);
+	/* every square gets the same whole number of pixels (uneven 3/4-pixel squares are hard for cameras);
+	   leftover space goes into the white border, which is never thinner than the asked quiet zone */
+	var s = Math.max(1, Math.floor(W / n)), off = Math.floor((W - q.size * s) / 2);
+	var map = []; for (x = 0; x < W; x++) map.push(Math.floor((x - off) / s) - ((x - off) < 0 ? 0 : 0));
+	for (x = 0; x < W; x++) if (x < off || x >= off + q.size * s) map[x] = -1;
 	for (y = 0; y < W; y++) {
 		var my = map[W - 1 - y], o = head + y * row;     /* BMP rows go bottom-up */
 		for (x = 0; x < W; x++) {

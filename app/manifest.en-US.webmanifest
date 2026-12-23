@@ -35,7 +35,7 @@
     }
   ],
   "b2g_features": {
-    "version": "1.7.0",
+    "version": "1.7.1",
     "type": "privileged",
     "origin": "wacore",
     "subtitle": "WhatsApp, light",
