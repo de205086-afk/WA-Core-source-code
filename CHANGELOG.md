@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.9
+- Fixed the KaiOS 2.5 restart loop: OOM kill -> every-minute alarm relaunches hidden -> engine loads -> OOM kill.
+  Hidden starts after a failed start wait for the app to be opened; alarms pause after 2 failed starts and resume
+  after a good one (window.__wacArm).
+- Tested in the official KaiOS RT 2.5 simulator: the engine loads from cache there and adds ~77-90 MB to the process.
+
 ## 1.6.8
 - KaiOS 2.5 slim engine (tools/engine-lite.patch, build with WAPROTO_LITE=1): drops bot/AI, payment, template,
   button/list, product/order, ad-reply, survey and newsletter-invite message types from the protobuf schema

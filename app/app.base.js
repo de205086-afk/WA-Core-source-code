@@ -398,7 +398,10 @@ function scheduleAlarm() {
 			var r = navigator.mozAlarms.getAll();
 			r.onsuccess = function () {
 				(r.result || []).forEach(function (a) { navigator.mozAlarms.remove(a.id); });
-				if (cfg.background && cfg.wakeClosed) navigator.mozAlarms.add(at, "ignoreTimezone", { wabridge: 1, every: cfg.checkEvery });
+				/* 1.6.9: no background wake-ups while starts keep running out of memory (it only causes a restart loop) */
+				var oomFails = +(localStorage.getItem("wac-fails") || 0);
+				if (oomFails >= 2) log("background checks paused: the last " + oomFails + " starts ran out of memory");
+				else if (cfg.background && cfg.wakeClosed) navigator.mozAlarms.add(at, "ignoreTimezone", { wabridge: 1, every: cfg.checkEvery });
 			};
 		} else if (navigator.b2g && navigator.b2g.alarmManager) {   /* KaiOS 3/4: delivered to sw.js */
 			var am = navigator.b2g.alarmManager;

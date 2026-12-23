@@ -230,14 +230,24 @@
 		}
 		try { if (!useAsm() && g.localStorage.getItem("wac-noblob") === "1") { WACAsm.set(true); L("lighter mode doesn't work on this phone - asm.js back on"); } } catch (e) {}
 		var asm = useAsm(), i = 0, t0 = Date.now(), tp = t0;
-		L("loading 10 pieces, asm.js " + (asm ? "on" : "off"));
+		/* 1.6.9: a hidden start (KaiOS alarm / background wake) after a start that died while loading must not
+		   load the engine again - on a 512 MB phone that is the restart loop: load, killed, alarm, load, killed.
+		   Wait until the user actually opens WA Core. */
+		if (fails >= 1 && typeof document !== "undefined" && document.hidden) {
+			L("last start ran out of memory - waiting until WA Core is opened before loading the engine");
+			return new Promise(function (ok) {
+				function vis() { if (!document.hidden) { document.removeEventListener("visibilitychange", vis); ok(); } }
+				document.addEventListener("visibilitychange", vis);
+			}).then(function () { return g.__kaiLoad(base); });
+		}
+		L("loading " + PIECES + " pieces, asm.js " + (asm ? "on" : "off"));
 		stage("piece 1");
 		return new Promise(function (ok, fail) {
 			(function next() {
 				if (i > 0) { L("piece " + i + " of " + PIECES + " ready in " + (Date.now() - tp) + " ms"); tp = Date.now(); stage(i < PIECES ? "piece " + (i + 1) : "core"); }
 				if (i === PIECES) return tag(base + "core.js", function () {
 					L("engine loaded in " + Math.round((Date.now() - t0) / 1000) + " s, asking WhatsApp for a QR code");
-					stage("ready"); try { g.localStorage.setItem("wac-fails", "0"); } catch (e) {}
+					stage("ready"); try { g.localStorage.setItem("wac-fails", "0"); } catch (e) {} try { if (g.__wacArm) g.__wacArm(); } catch (e) {}
 					msg("Asking WhatsApp for a QR code..."); ok();
 				}, function (e) { L("core.js failed: " + e.message); fail(e); });
 				msg("Loading the WhatsApp engine (" + (i + 1) + " of " + PIECES + ") - " + Math.round((Date.now() - t0) / 1000) + " s" + (i === 0 && asm ? "\nThe first start takes longest." : ""));

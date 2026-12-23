@@ -1,3 +1,10 @@
+NEW IN 1.6.9 - NO MORE RESTART LOOP
+- When KaiOS closed WA Core for running out of memory, its every-minute background alarm started it again
+  hidden, it loaded the engine again, and got closed again - over and over. Now:
+  - a hidden start after a start that ran out of memory waits until you open WA Core before loading the engine;
+  - after two such starts in a row, background checks pause until WA Core starts properly again.
+- Tested in the official KaiOS 2.5 simulator (KaiOS RT).
+
 NEW IN 1.6.8 - SLIM ENGINE FOR KAIOS 2.5
 - The KaiOS 2.5 version now has a slimmed-down engine: WhatsApp's business, payment, bot/AI, template,
   button/list and ad message types are removed (they show as "unsupported" if anyone sends them), and

@@ -122,6 +122,7 @@ function todoList() {
 	showMenu("To-do list", items);
 }
 
+W.__wacArm = function () { scheduleAlarm(); };   /* engine started fine again: background checks resume */
 /* wake the phone for the next scheduled message or reminder, alongside the regular background check */
 var _scheduleAlarm = scheduleAlarm;
 scheduleAlarm = function () {
@@ -133,7 +134,7 @@ scheduleAlarm = function () {
 	try {
 		if (navigator.mozAlarms) {
 			var r = navigator.mozAlarms.getAll();
-			r.onsuccess = function () { (r.result || []).forEach(function (a) { navigator.mozAlarms.remove(a.id); }); navigator.mozAlarms.add(at, "ignoreTimezone", data); };
+			r.onsuccess = function () { (r.result || []).forEach(function (a) { navigator.mozAlarms.remove(a.id); }); if (+(localStorage.getItem("wac-fails") || 0) >= 2 && !due) return; navigator.mozAlarms.add(at, "ignoreTimezone", data); };
 		} else if (navigator.b2g && navigator.b2g.alarmManager) {
 			var am = navigator.b2g.alarmManager;
 			am.getAll().then(function (list) { (list || []).forEach(function (a) { if (a && a.data && a.data.wabridge) am.remove(a.id); }); return am.add({ date: at, data: data, ignoreTimezone: false }); }).catch(function (e) { log("alarm: " + e); });
