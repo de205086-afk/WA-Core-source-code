@@ -3,7 +3,7 @@
    "Use asm.js" (Settings, on by default): off loads the same pieces as plain JavaScript instead -
    less memory on the first launch, but 3-5x slower. ES5 only. */
 (function (g) {
-	var PIECES = 10;
+	var PIECES = g.__kaiPieces || 10;
 	/* KaiOS 2.5 never allows blob: scripts in an app, so the lighter mode can't work there at all */
 	try { if (/KAIOS\/2|rv:48\.0/.test(g.navigator.userAgent)) { g.localStorage.setItem("wac-noblob", "1"); if (g.localStorage.getItem("wac-asm") === "0") g.localStorage.setItem("wac-asm", "1"); } } catch (e) {}
 	function useAsm() { try { return g.localStorage.getItem("wac-asm") !== "0"; } catch (e) { return true; } }

@@ -1,7 +1,5 @@
-import os
-WAC = os.environ.get('WAC') or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 import re,sys
-bg=open(WAC+'/out/kaios_core.js').read()
+bg=open('/root/b/'+__import__('os').environ.get('OUTF','outf')+'/kaios_core.js').read()
 bg=re.sub(r'(cachedUint8ArrayMemory0) === null \|\| \1\.byteLength === 0',r'\1 === null || \1.buffer !== wasm.memory.buffer',bg)
 bg=re.sub(r'(cachedDataViewMemory0) === null \|\| \1\.buffer\.detached === true \|\| \(\1\.buffer\.detached === undefined && \1\.buffer !== wasm\.memory\.buffer\)',r'\1 === null || \1.buffer !== wasm.memory.buffer',bg)
 assert 'buffer !== wasm.memory.buffer' in bg

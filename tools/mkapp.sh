@@ -1,8 +1,8 @@
 #!/bin/bash
 set -e
 cd /root/b
-node --max-old-space-size=6000 tools/split10.js ${OUTF:-outf}/core.fixed.js ${OUTF:-outf}/p10 10
-python3 tools/mkbg.py
+DUPMAX=${DUPMAX:-300} node --max-old-space-size=6000 tools/split10.js ${OUTF:-outf}/core.fixed.js ${OUTF:-outf}/p10 10
+OUTF=${OUTF:-outf} python3 tools/mkbg.py
 /tmp/esb/node_modules/.bin/esbuild /tmp/bg.js --target=es2016 --minify --outfile=/tmp/bg.min.js --log-level=warning
 python3 - <<'P'
 s=open('/root/b/wc10/lib/whatsapp_rust.js').read(); m=open('/tmp/bg.min.js').read().strip()

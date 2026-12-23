@@ -1,3 +1,11 @@
+NEW IN 1.6.8 - SLIM ENGINE FOR KAIOS 2.5
+- The KaiOS 2.5 version now has a slimmed-down engine: WhatsApp's business, payment, bot/AI, template,
+  button/list and ad message types are removed (they show as "unsupported" if anyone sends them), and
+  the engine is split with less duplicated code. The engine files are 16% smaller (15.2 MB instead of 17.8 MB),
+  which is what has to fit in memory while WA Core starts.
+- Chats, groups, media, voice notes, stickers, polls, events, locations and replies are unchanged.
+- KaiOS 3/4 keeps the full engine.
+
 NEW IN 1.6.7 - KAIOS 2.5 LOW-MEMORY ENGINE
 - On phones like the Alcatel 3088X, KaiOS closed WA Core right as the last engine piece loaded (out of memory),
   so it kept restarting. The KaiOS 2.5 version now uses a lighter engine with 32 MB of working memory instead

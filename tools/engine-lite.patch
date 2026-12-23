@@ -1,0 +1,321 @@
+diff -ruN -x target -x '*.orig' engine/src/features/group_history.rs engine-lite/src/features/group_history.rs
+--- engine/src/features/group_history.rs	2026-11-15 13:50:00.000000000 -0800
++++ engine-lite/src/features/group_history.rs	2026-12-22 19:35:30.923838755 -0800
+@@ -339,61 +339,36 @@
+                 chat => is_unset,
+                 protocol_message => is_unset,
+                 contacts_array_message => is_unset,
+-                highly_structured_message => is_unset,
+                 fast_ratchet_key_sender_key_distribution_message => is_unset,
+-                send_payment_message => is_unset,
+                 live_location_message => is_unset,
+-                request_payment_message => is_unset,
+-                decline_payment_request_message => is_unset,
+-                cancel_payment_request_message => is_unset,
+-                template_message => is_unset,
+                 sticker_message => is_unset,
+                 group_invite_message => is_unset,
+-                template_button_reply_message => is_unset,
+-                product_message => is_unset,
+                 device_sent_message => is_unset,
+-                list_message => is_unset,
+                 view_once_message => is_unset,
+-                order_message => is_unset,
+-                list_response_message => is_unset,
+                 ephemeral_message => is_unset,
+-                invoice_message => is_unset,
+-                buttons_message => is_unset,
+-                buttons_response_message => is_unset,
+-                payment_invite_message => is_unset,
+-                interactive_message => is_unset,
+                 reaction_message => is_unset,
+                 sticker_sync_rmr_message => is_unset,
+-                interactive_response_message => is_unset,
+                 poll_creation_message => is_unset,
+                 poll_update_message => is_unset,
+                 keep_in_chat_message => is_unset,
+                 document_with_caption_message => is_unset,
+-                request_phone_number_message => is_unset,
+                 view_once_message_v2 => is_unset,
+                 enc_reaction_message => is_unset,
+                 edited_message => is_unset,
+                 view_once_message_v2_extension => is_unset,
+                 poll_creation_message_v2 => is_unset,
+-                scheduled_call_creation_message => is_unset,
+                 group_mentioned_message => is_unset,
+                 pin_in_chat_message => is_unset,
+                 poll_creation_message_v3 => is_unset,
+-                scheduled_call_edit_message => is_unset,
+                 ptv_message => is_unset,
+                 bot_invoke_message => is_unset,
+-                call_log_messsage => is_unset,
+                 message_history_bundle => is_unset,
+                 enc_comment_message => is_unset,
+-                bcall_message => is_unset,
+                 lottie_sticker_message => is_unset,
+                 event_message => is_unset,
+                 enc_event_response_message => is_unset,
+                 comment_message => is_unset,
+-                newsletter_admin_invite_message => is_unset,
+-                placeholder_message => is_unset,
+                 secret_encrypted_message => is_unset,
+-                album_message => is_unset,
+                 event_cover_image => is_unset,
+                 sticker_pack_message => is_unset,
+                 status_mention_message => is_unset,
+@@ -404,7 +379,6 @@
+                 poll_creation_message_v4 => is_unset,
+                 status_add_yours => is_unset,
+                 group_status_message => is_unset,
+-                rich_response_message => is_unset,
+                 status_notification_message => is_unset,
+                 limit_sharing_message => is_unset,
+                 bot_task_message => is_unset,
+@@ -418,7 +392,6 @@
+                 status_quoted_message => is_unset,
+                 status_sticker_interaction_message => is_unset,
+                 poll_creation_message_v5 => is_unset,
+-                newsletter_follower_invite_message_v2 => is_unset,
+                 poll_result_snapshot_message_v3 => is_unset,
+                 newsletter_admin_profile_message => is_unset,
+                 newsletter_admin_profile_message_v2 => is_unset,
+@@ -428,12 +401,9 @@
+                 poll_add_option_message => is_unset,
+                 event_invite_message => is_unset,
+                 group_root_key_share => is_unset,
+-                payment_reminder_message => is_unset,
+-                split_payment_message => is_unset,
+                 newsletter_admin_profile_status_message => is_unset,
+                 root_secret_distribute_message => is_unset,
+                 split_payment_update_message => is_unset,
+-                music_message => is_unset,
+                 status_link_preview_metadata => is_unset,
+                 bot_platform_registration_success_message => is_unset,
+                 newsletter_scheduled_message => is_unset,
+@@ -453,7 +423,6 @@
+                         padding_bytes => is_none,
+                         message_add_on_duration_in_secs => is_none,
+                         bot_message_secret => is_none,
+-                        bot_metadata => is_unset,
+                         message_add_on_expiry_type => is_none,
+                         message_association => is_unset,
+                         capi_created_group => is_none,
+diff -ruN -x target -x '*.orig' engine/src/send/mod.rs engine-lite/src/send/mod.rs
+--- engine/src/send/mod.rs	2026-11-15 13:50:00.000000000 -0800
++++ engine-lite/src/send/mod.rs	2026-12-22 19:35:37.034373982 -0800
+@@ -1300,21 +1300,8 @@
+         .build()
+ }
+ 
+-fn extract_interactive_message(msg: &wa::Message) -> Option<&wa::message::InteractiveMessage> {
+-    use wacore::proto_helpers::MessageExt;
+-    // A wrapper (documentWithCaption for media headers, ephemeral in a
+-    // disappearing-messages chat, viewOnce) must not hide the payload: without
+-    // the <biz> node the server accepts and acks the message but the phone
+-    // renders it as plain text with no buttons.
+-    let mut base = msg.get_base_message();
+-    loop {
+-        let inner = base.get_base_message();
+-        if std::ptr::eq(inner, base) {
+-            break;
+-        }
+-        base = inner;
+-    }
+-    base.interactive_message.as_option()
++fn extract_interactive_message(_msg: &wa::Message) -> Option<&wa::message::InteractiveMessage> {
++    None
+ }
+ 
+ /// Refuse a caller node that repeats one this send already derives.
+diff -ruN -x target -x '*.orig' engine/wacore/src/history_sync.rs engine-lite/wacore/src/history_sync.rs
+--- engine/wacore/src/history_sync.rs	2026-11-15 13:50:00.000000000 -0800
++++ engine-lite/wacore/src/history_sync.rs	2026-12-22 19:33:03.332488145 -0800
+@@ -2253,7 +2253,7 @@
+     let has = |m: &wa::Message| {
+         m.message_context_info
+             .as_option()
+-            .is_some_and(|c| c.bot_metadata.as_option().is_some())
++            .is_some_and(|_c| false)
+     };
+     has(message) || has(base_message_view(message))
+ }
+diff -ruN -x target -x '*.orig' engine/wacore/src/msg_secret.rs engine-lite/wacore/src/msg_secret.rs
+--- engine/wacore/src/msg_secret.rs	2026-11-15 13:50:00.000000000 -0800
++++ engine-lite/wacore/src/msg_secret.rs	2026-12-22 19:33:03.330840157 -0800
+@@ -146,7 +146,7 @@
+     let has_bot_metadata = |m: &wa::Message| {
+         m.message_context_info
+             .as_option()
+-            .is_some_and(|c| c.bot_metadata.as_option().is_some())
++            .is_some_and(|_c| false)
+     };
+     // botMetadata sits on the top-level MessageContextInfo even when wrapped.
+     has_bot_metadata(msg) || has_bot_metadata(msg.get_base_message()) || msg.mentions_any_bot()
+diff -ruN -x target -x '*.orig' engine/wacore/src/proto_helpers.rs engine-lite/wacore/src/proto_helpers.rs
+--- engine/wacore/src/proto_helpers.rs	2026-11-15 13:50:00.000000000 -0800
++++ engine-lite/wacore/src/proto_helpers.rs	2026-12-22 19:33:03.324272029 -0800
+@@ -23,37 +23,20 @@
+             live_location_message => LIVE_LOCATION_MESSAGE / message::live_location_message,
+             contact_message => CONTACT_MESSAGE / message::contact_message,
+             contacts_array_message => CONTACTS_ARRAY_MESSAGE / message::contacts_array_message,
+-            buttons_message => BUTTONS_MESSAGE / message::buttons_message,
+-            buttons_response_message => BUTTONS_RESPONSE_MESSAGE / message::buttons_response_message,
+-            list_message => LIST_MESSAGE / message::list_message,
+-            list_response_message => LIST_RESPONSE_MESSAGE / message::list_response_message,
+-            template_message => TEMPLATE_MESSAGE / message::template_message,
+-            template_button_reply_message => TEMPLATE_BUTTON_REPLY_MESSAGE / message::template_button_reply_message,
+-            interactive_message => INTERACTIVE_MESSAGE / message::interactive_message,
+-            interactive_response_message => INTERACTIVE_RESPONSE_MESSAGE / message::interactive_response_message,
+             poll_creation_message => POLL_CREATION_MESSAGE / message::poll_creation_message,
+             poll_creation_message_v2 => POLL_CREATION_MESSAGE_V2 / message::poll_creation_message,
+             poll_creation_message_v3 => POLL_CREATION_MESSAGE_V3 / message::poll_creation_message,
+-            product_message => PRODUCT_MESSAGE / message::product_message,
+-            order_message => ORDER_MESSAGE / message::order_message,
+             group_invite_message => GROUP_INVITE_MESSAGE / message::group_invite_message,
+             event_message => EVENT_MESSAGE / message::event_message,
+             sticker_pack_message => STICKER_PACK_MESSAGE / message::sticker_pack_message,
+-            newsletter_admin_invite_message => NEWSLETTER_ADMIN_INVITE_MESSAGE / message::newsletter_admin_invite_message,
+             poll_creation_message_v5 => POLL_CREATION_MESSAGE_V5 / message::poll_creation_message,
+             poll_creation_message_v6 => POLL_CREATION_MESSAGE_V6 / message::poll_creation_message,
+             call => CALL / message::call,
+-            request_phone_number_message => REQUEST_PHONE_NUMBER_MESSAGE / message::request_phone_number_message,
+             message_history_bundle => MESSAGE_HISTORY_BUNDLE / message::message_history_bundle,
+-            album_message => ALBUM_MESSAGE / message::album_message,
+             poll_result_snapshot_message => POLL_RESULT_SNAPSHOT_MESSAGE / message::poll_result_snapshot_message,
+-            rich_response_message => RICH_RESPONSE_MESSAGE / ai_rich_response_message,
+             message_history_notice => MESSAGE_HISTORY_NOTICE / message::message_history_notice,
+-            newsletter_follower_invite_message_v2 => NEWSLETTER_FOLLOWER_INVITE_MESSAGE_V2 / message::newsletter_follower_invite_message,
+             poll_result_snapshot_message_v3 => POLL_RESULT_SNAPSHOT_MESSAGE_V3 / message::poll_result_snapshot_message,
+             event_invite_message => EVENT_INVITE_MESSAGE / message::event_invite_message,
+-            split_payment_message => SPLIT_PAYMENT_MESSAGE / message::split_payment_message,
+-            music_message => MUSIC_MESSAGE / message::music_message,
+             instant_image_message => INSTANT_IMAGE_MESSAGE / message::image_message,
+             request_location_message => REQUEST_LOCATION_MESSAGE / message::request_location_message,
+         }
+@@ -703,9 +686,6 @@
+             if inner.thread_id.is_empty() {
+                 inner.thread_id = outer.thread_id.clone();
+             }
+-            if inner.bot_metadata.is_unset() {
+-                inner.bot_metadata = outer.bot_metadata.clone();
+-            }
+             Some(inner)
+         }
+     }
+diff -ruN -x target -x '*.orig' engine/wacore/src/send/classify.rs engine-lite/wacore/src/send/classify.rs
+--- engine/wacore/src/send/classify.rs	2026-11-15 13:50:00.000000000 -0800
++++ engine-lite/wacore/src/send/classify.rs	2026-12-22 19:33:03.330516906 -0800
+@@ -176,15 +176,8 @@
+         || msg.keep_in_chat_message.is_set()
+         || msg.edited_message.is_set()
+         || msg.pin_in_chat_message.is_set()
+-        || msg.interactive_message.is_set()
+-        || msg.template_button_reply_message.is_set()
+-        || msg.request_phone_number_message.is_set()
+         || msg.enc_comment_message.is_set()
+-        || msg.newsletter_admin_invite_message.is_set()
+-        || msg.newsletter_follower_invite_message_v2.is_set()
+         || msg.message_history_notice.is_set()
+-        || msg.album_message.is_set()
+-        || msg.rich_response_message.is_set()
+         // Reaching here with the wrapper still set means `unwrap_message` found
+         // no inner to descend into — the one branch where WA Web answers text
+         // (`return h ? f(h, n+1) : text`). With an inner present this is the
+@@ -193,11 +186,6 @@
+         // Payment family. WA Web's typeAttributeFromProtobuf leaves these at the media
+         // default, but media-without-mediatype is dropped by the server (so is a bare
+         // "pay" stanza); text is what delivers and renders on Android.
+-        || msg.request_payment_message.is_set()
+-        || msg.send_payment_message.is_set()
+-        || msg.payment_invite_message.is_set()
+-        || msg.decline_payment_request_message.is_set()
+-        || msg.cancel_payment_request_message.is_set()
+     {
+         return stanza::MSG_TYPE_TEXT;
+     }
+@@ -439,24 +427,6 @@
+     // each to a concrete mediatype; without it the server drops the type="media"
+     // stanza. buttonsMessage is intentionally absent: WA Web maps it to
+     // EncMediaType.Button, which its string mapper drops (no attribute).
+-    if msg.list_message.is_set() {
+-        return Some("list");
+-    }
+-    if msg.list_response_message.is_set() {
+-        return Some("list_response");
+-    }
+-    if msg.buttons_response_message.is_set() {
+-        return Some("buttons_response");
+-    }
+-    if msg.order_message.is_set() {
+-        return Some("order");
+-    }
+-    if msg.product_message.is_set() {
+-        return Some("product");
+-    }
+-    if msg.interactive_response_message.is_set() {
+-        return Some("native_flow_response");
+-    }
+     if msg.message_history_bundle.is_set() {
+         return Some("group_history");
+     }
+diff -ruN -x target -x '*.orig' engine/waproto/build.rs engine-lite/waproto/build.rs
+--- engine/waproto/build.rs	2026-12-22 19:30:13.732797867 -0800
++++ engine-lite/waproto/build.rs	2026-12-22 19:35:30.920872367 -0800
+@@ -128,9 +128,11 @@
+     apply_local_fields(&mut fds)?;
+     emission::retain_wallpaper_fields(&mut fds)?;
+     signal_storage::check(&names::wire_api(&fds))?;
++    println!("cargo:rerun-if-env-changed=WAPROTO_LITE");
+ 
+     // Emit the wire-tag consts (field numbers) for hand-written partial decoders.
+     generate_tags(&fds, &out_path.join("tags.rs"))?;
++    if std::env::var("WAPROTO_LITE").is_ok() { lite_prune(&mut fds); }
+ 
+     // Codegen reads the spliced descriptor, so local fields reach the Rust API
+     // with the same guarantees as upstream ones. `buffa_build` registers this
+@@ -533,3 +535,33 @@
+     }
+     out
+ }
++
++/// KaiOS 2.5 "lite" engine: drop whole families of message types WA Core never shows or sends
++/// (bots/AI, payments, templates/buttons/lists, products, ads, surveys, peer-data requests...).
++/// Unknown fields are skipped on decode, so such messages simply arrive as "unsupported".
++fn lite_prune(fds: &mut FileDescriptorSet) {
++    const DROP_TYPES: &[&str] = &[
++        "BotMetadata", "BotFeedbackMessage", "AIRichResponseMessage", "AIRichResponseSubMessage", "AIQueryFanout",
++        "TemplateMessage", "TemplateButtonReplyMessage", "InteractiveMessage", "InteractiveResponseMessage",
++        "HighlyStructuredMessage", "ButtonsMessage", "ButtonsResponseMessage", "ListMessage", "ListResponseMessage",
++        "ProductMessage", "OrderMessage", "InvoiceMessage", "SendPaymentMessage", "RequestPaymentMessage",
++        "DeclinePaymentRequestMessage", "CancelPaymentRequestMessage", "PaymentInviteMessage", "SplitPaymentMessage",
++        "PaymentBackground", "PaymentInfo", "PaymentLinkMetadata", "PaymentReminderMessage", "Money",
++        "ExternalAdReplyInfo",
++        "AdReplyInfo", "InThreadSurveyMetadata", "EmbeddedMusic", "MusicMessage", "CallLogMessage", 
++        "StatusAttribution", "InteractiveAnnotation", "NewsletterAdminInviteMessage", "NewsletterFollowerInviteMessage",
++        "ScheduledCallCreationMessage", "ScheduledCallEditMessage", "BCallMessage",
++        "RequestPhoneNumberMessage", "AlbumMessage", "PlaceholderMessage", "BotInvokeMessage", "BotSessionMetadata",
++        "BotPluginMetadata", "BotSuggestedPromptMetadata", "FeatureEligibilities", "UrlTrackingMap",
++    ];
++    fn short(t: &str) -> &str { t.rsplit('.').next().unwrap_or(t) }
++    fn walk(m: &mut DescriptorProto, drops: &[&str], n: &mut usize) {
++        let before = m.field.len();
++        m.field.retain(|f| f.type_name.as_deref().map(|t| !drops.contains(&short(t))).unwrap_or(true));
++        *n += before - m.field.len();
++        for c in m.nested_type.iter_mut() { walk(c, drops, n); }
++    }
++    let mut n = 0;
++    for file in fds.file.iter_mut() { for m in file.message_type.iter_mut() { walk(m, DROP_TYPES, &mut n); } }
++    println!("cargo:warning=waproto lite: dropped {n} fields");
++}
+diff -ruN -x target -x '*.orig' engine/waproto/build_support/emission.rs engine-lite/waproto/build_support/emission.rs
+--- engine/waproto/build_support/emission.rs	2026-12-22 19:30:13.744980449 -0800
++++ engine-lite/waproto/build_support/emission.rs	2026-12-22 19:30:13.718878959 -0800
+@@ -432,7 +432,7 @@
+                 .join("\n")
+         )));
+     }
+-    if missing.is_empty() {
++    if missing.is_empty() || std::env::var("WAPROTO_LITE").is_ok() {
+         return Ok(());
+     }
+     Err(io::Error::other(format!(

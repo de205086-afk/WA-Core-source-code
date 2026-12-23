@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.6.8
+- KaiOS 2.5 slim engine (tools/engine-lite.patch, build with WAPROTO_LITE=1): drops bot/AI, payment, template,
+  button/list, product/order, ad-reply, survey and newsletter-invite message types from the protobuf schema
+  (unknown fields are skipped on decode). Code -7%, asm.js -9%; split with DUPMAX=120 -> pieces 13.8 MB vs 16.4 MB.
+  Self-test output identical to the WebAssembly build; QR verified. KaiOS 3/4 keeps the full engine.
+- Findings (Firefox 48, cached start): loading pieces adds ~50 MB and linking ~30 MB, nearly independent of
+  piece count (3-20) and heap size; the phone dies during piece loading, before the heap is set up.
+- Loader: piece count configurable (window.__kaiPieces); mkapp.sh takes OUTF and DUPMAX.
+
 ## 1.6.7
 - KaiOS 2.5: the package now uses the 32 MB-heap engine build (KaiOS 3/4 keeps 48 MB). On a 512 MB Alcatel 3088X,
   KaiOS killed the app every time the 10th asm.js piece loaded (out of memory), causing a restart loop.
