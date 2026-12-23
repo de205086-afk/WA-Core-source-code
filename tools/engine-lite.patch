@@ -1,3 +1,408 @@
+diff -ruN -x target -x '*.orig' engine/kaios-core/Cargo.lock engine-lite/kaios-core/Cargo.lock
+--- engine/kaios-core/Cargo.lock	2026-12-16 10:25:37.141198015 -0800
++++ engine-lite/kaios-core/Cargo.lock	2026-12-23 12:34:11.452650545 -0800
+@@ -217,12 +217,6 @@
+ checksum = "87a0cf66fd1eb2fb7b822cb78370d82303750809bc6ba855f3f58e517d3238db"
+ 
+ [[package]]
+-name = "byteorder-lite"
+-version = "0.1.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "8f1fe948ff07f4bd06c30984e69f5b4899c516a3ef74f34df92a2df2ab535495"
+-
+-[[package]]
+ name = "bytes"
+ version = "1.12.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+@@ -770,16 +764,6 @@
+ checksum = "b9e0384b61958566e926dc50660321d12159025e767c18e043daf26b70104c39"
+ 
+ [[package]]
+-name = "image-webp"
+-version = "0.2.5"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "7c8d2831f3eb9706eeac62164959a288f12c047a3c53b353c6c00d5d60eb5c7f"
+-dependencies = [
+- "byteorder-lite",
+- "quick-error",
+-]
+-
+-[[package]]
+ name = "inout"
+ version = "0.2.6"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+@@ -818,7 +802,6 @@
+  "futures",
+  "getrandom",
+  "hkdf",
+- "image-webp",
+  "js-sys",
+  "rand",
+  "sha2",
+@@ -1039,12 +1022,6 @@
+ ]
+ 
+ [[package]]
+-name = "quick-error"
+-version = "2.0.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "a993555f31e5a609f617c12db6250dedcac1b0a85076912c436e6fc9b2c8e6a3"
+-
+-[[package]]
+ name = "quote"
+ version = "1.0.47"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+diff -ruN -x target -x '*.orig' engine/kaios-core/Cargo.toml engine-lite/kaios-core/Cargo.toml
+--- engine/kaios-core/Cargo.toml	2026-12-16 00:43:21.062263813 -0800
++++ engine-lite/kaios-core/Cargo.toml	2026-12-23 12:34:01.795351914 -0800
+@@ -26,7 +26,6 @@
+ rand = "0.10"
+ sha2 = "0.11"
+ hkdf = "0.13"
+-image-webp = "0.2"
+ 
+ [profile.release]
+ opt-level = "z"
+diff -ruN -x target -x '*.orig' engine/kaios-core/src/extra.rs engine-lite/kaios-core/src/extra.rs
+--- engine/kaios-core/src/extra.rs	2026-12-16 10:29:56.091063673 -0800
++++ engine-lite/kaios-core/src/extra.rs	2026-12-23 12:34:01.790094166 -0800
+@@ -37,24 +37,8 @@
+     .map_err(err)
+ }
+ 
+-#[wasm_bindgen(js_name = starMessage)]
+-pub async fn star_message(chat: String, id: String, from_me: bool, sender: String, on: bool) -> Result<(), JsValue> {
+-    let c = client()?;
+-    let ch = jid(&chat)?;
+-    let s = opt_jid(&sender);
+-    let r = MessageRef::new(&ch, mid(&id)?, s.as_ref(), from_me).map_err(|e| err(format!("{e:?}")))?;
+-    if on { c.chat_actions().star_message(&r).await } else { c.chat_actions().unstar_message(&r).await }.map_err(err)
+-}
+ 
+ /// Edit one of your own text messages.
+-#[wasm_bindgen(js_name = editMessage)]
+-pub async fn edit_message(chat: String, id: String, text: String) -> Result<(), JsValue> {
+-    let c = client()?;
+-    let ch = jid(&chat)?;
+-    let r = MessageRef::new(&ch, mid(&id)?, None, true).map_err(|e| err(format!("{e:?}")))?;
+-    c.edit_message(whatsapp_rust::EditRequest::new(r, wa::Message::text(text))).await.map_err(err)?;
+-    Ok(())
+-}
+ 
+ /// Forward a stored message: proto = saved media record (empty for text), text = message text.
+ #[wasm_bindgen(js_name = forwardMessage)]
+@@ -87,38 +71,7 @@
+     Ok(sent_js(&t.to_string(), r.message_id.as_str(), &m))
+ }
+ 
+-#[wasm_bindgen(js_name = sendContact)]
+-pub async fn send_contact(chat: String, name: String, phone: String) -> Result<JsValue, JsValue> {
+-    let c = client()?;
+-    let t = jid(&chat)?;
+-    let digits: String = phone.chars().filter(|x| x.is_ascii_digit()).collect();
+-    let vcard = format!("BEGIN:VCARD\nVERSION:3.0\nFN:{name}\nTEL;type=CELL;waid={digits}:+{digits}\nEND:VCARD");
+-    let mut cm = wa::message::ContactMessage::default();
+-    cm.display_name = Some(name);
+-    cm.vcard = Some(vcard);
+-    let mut m = wa::Message::default();
+-    m.contact_message = buffa::MessageField::some(cm);
+-    let r = c.send_message(t.clone(), m.clone()).await.map_err(err)?;
+-    Ok(sent_js(&t.to_string(), r.message_id.as_str(), &m))
+-}
+ 
+-#[wasm_bindgen(js_name = sendPoll)]
+-pub async fn send_poll(chat: String, question: String, options: Vec<String>, multi: bool) -> Result<JsValue, JsValue> {
+-    let c = client()?;
+-    let t = jid(&chat)?;
+-    let n = if multi { options.len() as u32 } else { 1 };
+-    let p = c.polls().create(t.clone(), &question, &options, n).await.map_err(err)?;
+-    let now = js_sys::Date::now() / 1000.0;
+-    Ok(obj(&[
+-        ("jid", t.to_string().into()),
+-        ("id", format!("{:?}", p).split('"').nth(1).unwrap_or("").into()),
+-        ("text", format!("Poll: {question}\n- {}", options.join("\n- ")).into()),
+-        ("type", "poll".into()),
+-        ("fromMe", true.into()),
+-        ("time", now.into()),
+-        ("ack", 1u32.into()),
+-    ]))
+-}
+ 
+ // ---------- groups ----------
+ #[wasm_bindgen(js_name = groupInfo)]
+@@ -284,12 +237,6 @@
+     client()?.profile().set_status_text(&text).await.map_err(err)
+ }
+ 
+-#[wasm_bindgen(js_name = setMyPicture)]
+-pub async fn set_my_picture(jpeg: Vec<u8>) -> Result<(), JsValue> {
+-    let c = client()?;
+-    if jpeg.is_empty() { c.profile().remove_profile_picture().await.map_err(err)?; } else { c.profile().set_profile_picture(jpeg).await.map_err(err)?; }
+-    Ok(())
+-}
+ 
+ #[wasm_bindgen(js_name = myInfo)]
+ pub fn my_info() -> Result<JsValue, JsValue> {
+@@ -299,23 +246,7 @@
+ 
+ // ---------- status updates ----------
+ /// Post a text status, shown to `audience` (your contacts' jids).
+-#[wasm_bindgen(js_name = statusText)]
+-pub async fn status_text(text: String, argb: u32, audience: Vec<String>) -> Result<(), JsValue> {
+-    let c = client()?;
+-    let to = jids(&audience)?;
+-    c.status().send_text(&text, argb, wa::message::extended_text_message::FontType::SYSTEM, &to, StatusSendOptions::default()).await.map_err(err)?;
+-    Ok(())
+-}
+ 
+-#[wasm_bindgen(js_name = statusImage)]
+-pub async fn status_image(jpeg: Vec<u8>, thumb: Vec<u8>, caption: String, audience: Vec<String>) -> Result<(), JsValue> {
+-    let c = client()?;
+-    let to = jids(&audience)?;
+-    let up = c.upload(jpeg, MediaType::Image, UploadOptions::default()).await.map_err(err)?;
+-    let cap = if caption.is_empty() { None } else { Some(caption.as_str()) };
+-    c.status().send_image(up, thumb, cap, &to, StatusSendOptions::default()).await.map_err(err)?;
+-    Ok(())
+-}
+ 
+ #[allow(dead_code)]
+ fn _unused(_: TextStatusExpiry) {}
+diff -ruN -x target -x '*.orig' engine/kaios-core/src/more.rs engine-lite/kaios-core/src/more.rs
+--- engine/kaios-core/src/more.rs	2026-12-19 20:47:45.870035366 -0800
++++ engine-lite/kaios-core/src/more.rs	2026-12-23 12:34:01.795039194 -0800
+@@ -8,84 +8,18 @@
+ }
+ 
+ /// Pin a message for everyone in the chat. days: 1, 7 or 30; 0 unpins.
+-#[wasm_bindgen(js_name = pinMessage)]
+-pub async fn pin_message(chat: String, id: String, from_me: bool, sender: String, days: u32) -> Result<(), JsValue> {
+-    let c = client()?;
+-    let ch = jid(&chat)?;
+-    let s = opt_jid(&sender);
+-    let r = msg_ref(&ch, &id, from_me, s.as_ref())?;
+-    if days == 0 {
+-        c.unpin_message(&r).await.map_err(err)?;
+-    } else {
+-        let d = match days { 1 => PinDuration::Hours24, 30 => PinDuration::Days30, _ => PinDuration::Days7 };
+-        c.pin_message(&r, d).await.map_err(err)?;
+-    }
+-    Ok(())
+-}
+ 
+ /// Vote in a poll. creator = who made the poll (jid), secret = the poll's message secret, choices = option names.
+-#[wasm_bindgen(js_name = votePoll)]
+-#[allow(clippy::too_many_arguments)]
+-pub async fn vote_poll(chat: String, id: String, from_me: bool, sender: String, creator: String, secret: Vec<u8>, choices: Vec<String>) -> Result<(), JsValue> {
+-    let c = client()?;
+-    let ch = jid(&chat)?;
+-    let s = opt_jid(&sender);
+-    let cr = if creator.is_empty() { c.pn().map(|j| j.to_non_ad()).ok_or_else(|| err("not logged in"))? } else { jid(&creator)? };
+-    let sec = MessageSecret::try_from(&secret[..]).map_err(|e| err(format!("{e:?}")))?;
+-    let r = msg_ref(&ch, &id, from_me, s.as_ref())?;
+-    let pr = PollRef::new(r, &cr, &sec).map_err(|e| err(format!("{e:?}")))?;
+-    c.polls().vote(&pr, &choices).await.map_err(err)?;
+-    Ok(())
+-}
+ 
+ /// Disappearing messages for one chat or group, in seconds (0 = off; 86400, 604800, 7776000).
+-#[wasm_bindgen(js_name = setDisappearing)]
+-pub async fn set_disappearing(chat: String, secs: u32) -> Result<(), JsValue> {
+-    let c = client()?;
+-    let ch = jid(&chat)?;
+-    if ch.is_group() {
+-        c.groups().set_ephemeral(ch, secs).await.map_err(err)?;
+-    } else {
+-        c.set_chat_disappearing_timer(ch, secs).await.map_err(err)?;
+-    }
+-    Ok(())
+-}
+ 
+ /// Default timer for new chats, in seconds (0 = off).
+-#[wasm_bindgen(js_name = setDefaultDisappearing)]
+-pub async fn set_default_disappearing(secs: u32) -> Result<(), JsValue> {
+-    client()?.set_default_disappearing_mode(secs).await.map_err(err)
+-}
+ 
+ /// Create a community. Returns its jid.
+-#[wasm_bindgen(js_name = communityCreate)]
+-pub async fn community_create(name: String) -> Result<String, JsValue> {
+-    let c = client()?;
+-    let o = CreateCommunityOptions::new(name).map_err(err)?;
+-    let r = c.community().create(o).await.map_err(err)?;
+-    Ok(format!("{:?}", r).split('"').nth(1).unwrap_or("").to_string())
+-}
+ 
+ /// Create a group inside a community. Returns the new group's jid.
+-#[wasm_bindgen(js_name = communityAddGroup)]
+-pub async fn community_add_group(parent: String, name: String, participants: Vec<String>) -> Result<String, JsValue> {
+-    let c = client()?;
+-    let p = jid(&parent)?;
+-    let list: Vec<Jid> = participants.iter().map(|s| jid(s)).collect::<Result<_, _>>()?;
+-    let r = c.community().create_subgroup(name, &list, p).await.map_err(err)?;
+-    Ok(format!("{:?}", r).split('"').nth(1).unwrap_or("").to_string())
+-}
+ 
+ /// Post a video status to `audience`.
+-#[wasm_bindgen(js_name = statusVideo)]
+-pub async fn status_video(data: Vec<u8>, thumb: Vec<u8>, secs: u32, caption: String, audience: Vec<String>) -> Result<(), JsValue> {
+-    let c = client()?;
+-    let to: Vec<Jid> = audience.iter().map(|s| jid(s)).collect::<Result<_, _>>()?;
+-    let up = c.upload(data, MediaType::Video, UploadOptions::default()).await.map_err(err)?;
+-    let cap = if caption.is_empty() { None } else { Some(caption.as_str()) };
+-    c.status().send_video(up, thumb, secs, cap, &to, StatusSendOptions::default()).await.map_err(err)?;
+-    Ok(())
+-}
+ 
+ /// Self-test of the handshake crypto: same inputs always give the same output, so the
+ /// WebAssembly build and the asm.js build can be compared line by line.
+@@ -118,147 +52,22 @@
+ }
+ 
+ /// Which options a poll vote picked. Returns the option names (empty if it could not be opened).
+-#[wasm_bindgen(js_name = pollVoteOptions)]
+-#[allow(clippy::too_many_arguments)]
+-pub async fn poll_vote_options(secret: Vec<u8>, poll_id: String, creator: String, voter: String, enc_payload: Vec<u8>, enc_iv: Vec<u8>, options: Vec<String>) -> Result<Vec<String>, JsValue> {
+-    let c = client()?;
+-    let cr = if creator.is_empty() { c.pn().map(|j| j.to_non_ad()).ok_or_else(|| err("not logged in"))? } else { jid(&creator)? };
+-    let vo = if voter.is_empty() { c.pn().map(|j| j.to_non_ad()).ok_or_else(|| err("not logged in"))? } else { jid(&voter)? };
+-    let ct = whatsapp_rust::PollVoteCiphertext { enc_payload: &enc_payload, enc_iv: &enc_iv };
+-    let hashes = c.polls().decrypt_vote_raw(ct, &secret, &poll_id, &cr, &vo).await.map_err(err)?;
+-    Ok(options.into_iter().filter(|o| { let h = wacore::poll::compute_option_hash(o); hashes.iter().any(|x| x[..] == h[..]) }).collect())
+-}
+ 
+ /// Create an event in a chat. start/end are unix seconds (end 0 = none). Returns {id, secret}.
+-#[wasm_bindgen(js_name = createEvent)]
+-pub async fn create_event(chat: String, name: String, description: String, start: f64, end: f64, location: String) -> Result<JsValue, JsValue> {
+-    use whatsapp_rust::features::EventCreationParams;
+-    let c = client()?;
+-    let ch = jid(&chat)?;
+-    let loc = if location.is_empty() { None } else { let mut l = wa::message::LocationMessage::default(); l.name = Some(location); Some(l) };
+-    let params = EventCreationParams::builder().name(name)
+-        .maybe_description(if description.is_empty() { None } else { Some(description) })
+-        .maybe_start_time(if start > 0.0 { Some(start as i64) } else { None })
+-        .maybe_end_time(if end > 0.0 { Some(end as i64) } else { None })
+-        .maybe_location(loc).build();
+-    let r = c.events().create(ch, params).await.map_err(err)?;
+-    Ok(obj(&[("id", r.send_result().message_id.as_str().into()), ("secret", Uint8Array::from(r.secret().as_bytes().as_slice()).into())]))
+-}
+ 
+ /// RSVP to an event: response 1 = going, 2 = not going, 3 = maybe.
+-#[wasm_bindgen(js_name = respondEvent)]
+-pub async fn respond_event(chat: String, id: String, creator: String, secret: Vec<u8>, response: u32) -> Result<(), JsValue> {
+-    use whatsapp_rust::features::EventResponseType;
+-    let c = client()?;
+-    let cr = if creator.is_empty() { c.pn().map(|j| j.to_non_ad()).ok_or_else(|| err("not logged in"))? } else { jid(&creator)? };
+-    let r = match response { 2 => EventResponseType::NOT_GOING, 3 => EventResponseType::MAYBE, _ => EventResponseType::GOING };
+-    c.events().respond_raw(jid(&chat)?, &id, &cr, &secret, r, None).await.map_err(err)?;
+-    Ok(())
+-}
+ 
+ /// Open someone's RSVP: returns 1 going, 2 not going, 3 maybe, 0 if it could not be opened.
+-#[wasm_bindgen(js_name = eventResponse)]
+-pub fn event_response(secret: Vec<u8>, event_id: String, creator: String, responder: String, enc_payload: Vec<u8>, enc_iv: Vec<u8>) -> u32 {
+-    let own = client().ok().and_then(|c| c.pn()).map(|j| j.to_non_ad().to_string()).unwrap_or_default();
+-    let strip = |s: &str| if s.is_empty() { own.clone() } else { jid(s).map(|j| j.to_non_ad().to_string()).unwrap_or_else(|_| s.to_string()) };
+-    match wacore::event::decrypt_event_response_with_secret(&enc_payload, &enc_iv, &secret, &event_id, &strip(&creator), &strip(&responder)) {
+-        Ok(m) => m.response.map(|r| r as u32).unwrap_or(0),
+-        Err(_) => 0,
+-    }
+-}
+ 
+ /// Decode a WebP sticker into small RGBA frames (KaiOS 2.5 cannot show WebP).
+ /// The longest side is scaled to at most `max` pixels; animated stickers keep at most 24 frames.
+ /// Returns {w, h, frames: [{rgba, delay}]} or null.
+-#[wasm_bindgen(js_name = decodeWebp)]
+-pub fn decode_webp(data: Vec<u8>, max: u32) -> JsValue {
+-    use image_webp::WebPDecoder;
+-    let Ok(mut d) = WebPDecoder::new(std::io::Cursor::new(&data[..])) else { return JsValue::NULL };
+-    let (w, h) = d.dimensions();
+-    if w == 0 || h == 0 || w > 2048 || h > 2048 { return JsValue::NULL; }
+-    let alpha = d.has_alpha();
+-    let bpp = if alpha { 4 } else { 3 };
+-    let max = max.clamp(16, 512);
+-    let scale = (max as f32 / w.max(h) as f32).min(1.0);
+-    let (ow, oh) = (((w as f32 * scale).round() as u32).max(1), ((h as f32 * scale).round() as u32).max(1));
+-    let shrink = |src: &[u8]| -> Vec<u8> {
+-        let mut out = vec![0u8; (ow * oh * 4) as usize];
+-        for y in 0..oh {
+-            for x in 0..ow {
+-                // box filter over the source pixels this output pixel covers
+-                let (x0, x1) = (x * w / ow, ((x + 1) * w / ow).max(x * w / ow + 1));
+-                let (y0, y1) = (y * h / oh, ((y + 1) * h / oh).max(y * h / oh + 1));
+-                let mut acc = [0u32; 4]; let mut n = 0u32;
+-                for sy in y0..y1.min(h) { for sx in x0..x1.min(w) {
+-                    let i = ((sy * w + sx) * bpp) as usize;
+-                    acc[0] += src[i] as u32; acc[1] += src[i + 1] as u32; acc[2] += src[i + 2] as u32;
+-                    acc[3] += if alpha { src[i + 3] as u32 } else { 255 }; n += 1;
+-                } }
+-                let o = ((y * ow + x) * 4) as usize;
+-                for k in 0..4 { out[o + k] = (acc[k] / n.max(1)) as u8; }
+-            }
+-        }
+-        out
+-    };
+-    let frames = Array::new();
+-    let Some(size) = d.output_buffer_size() else { return JsValue::NULL };
+-    let mut buf = vec![0u8; size];
+-    if d.is_animated() {
+-        let total = d.num_frames().max(1);
+-        let step = total.div_ceil(24);
+-        let mut delay_acc = 0u32;
+-        for i in 0..total {
+-            let Ok(delay) = d.read_frame(&mut buf) else { break };
+-            delay_acc += delay;
+-            if i % step == 0 {
+-                frames.push(&obj(&[("rgba", Uint8Array::from(&shrink(&buf)[..]).into()), ("delay", (delay_acc.max(40)).into())]));
+-                delay_acc = 0;
+-            }
+-        }
+-    } else {
+-        if d.read_image(&mut buf).is_err() { return JsValue::NULL; }
+-        frames.push(&obj(&[("rgba", Uint8Array::from(&shrink(&buf)[..]).into()), ("delay", 0u32.into())]));
+-    }
+-    obj(&[("w", ow.into()), ("h", oh.into()), ("frames", frames.into())])
+-}
+ 
+ /// A WhatsApp Business profile: {description, category, address, email, websites, hours} or null.
+-#[wasm_bindgen(js_name = businessProfile)]
+-pub async fn business_profile(who: String) -> Result<JsValue, JsValue> {
+-    let c = client()?;
+-    let Some(p) = c.get_business_profile(&jid(&who)?).await.map_err(err)? else { return Ok(JsValue::NULL) };
+-    let cats = p.categories.iter().map(|x| x.name.clone()).filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", ");
+-    let sites = Array::new(); for w in &p.website { sites.push(&w.as_str().into()); }
+-    let hm = |m: u32| format!("{:02}:{:02}", m / 60, m % 60);
+-    let hours = p.business_hours.business_config.as_ref().map(|v| v.iter().map(|h| {
+-        let day = format!("{:?}", h.day_of_week); let day = &day[..day.len().min(3)];
+-        let mode = format!("{:?}", h.mode);
+-        match (h.open_time, h.close_time) { (Some(o), Some(c)) => format!("{day} {}-{}", hm(o), hm(c)), _ => format!("{day} {}", mode.to_lowercase().replace('_', " ")) }
+-    }).collect::<Vec<_>>().join("\n")).unwrap_or_default();
+-    Ok(obj(&[("description", p.description.as_str().into()), ("category", cats.into()), ("address", p.address.unwrap_or_default().into()),
+-        ("email", p.email.unwrap_or_default().into()), ("websites", sites.into()), ("hours", hours.into())]))
+-}
+ 
+ /// The groups of a community: [{jid, name, members, general, hidden}].
+-#[wasm_bindgen(js_name = communityGroups)]
+-pub async fn community_groups(community: String) -> Result<JsValue, JsValue> {
+-    let c = client()?;
+-    let list = c.community().get_subgroups(&jid(&community)?).await.map_err(err)?;
+-    let out = Array::new();
+-    for g in list {
+-        out.push(&obj(&[("jid", g.id.to_string().into()), ("name", g.subject.into()), ("members", (g.participant_count.unwrap_or(0) as f64).into()),
+-            ("general", (g.is_general_chat || g.is_default_sub_group).into()), ("hidden", g.is_hidden_group.into())]));
+-    }
+-    Ok(out.into())
+-}
+ 
+ /// Join one of a community's groups (you must be in the community). Returns the group jid.
+-#[wasm_bindgen(js_name = joinCommunityGroup)]
+-pub async fn join_community_group(community: String, group: String) -> Result<String, JsValue> {
+-    let c = client()?;
+-    let g = c.community().join_subgroup(jid(&community)?, jid(&group)?).await.map_err(err)?;
+-    Ok(g.id.to_string())
+-}
+ 
+ /// Link with a phone number instead of the QR code: returns the 8-character code to type on the main
+ /// phone (WhatsApp > Linked devices > Link a device > Link with phone number instead).
 diff -ruN -x target -x '*.orig' engine/src/features/group_history.rs engine-lite/src/features/group_history.rs
 --- engine/src/features/group_history.rs	2026-11-15 13:50:00.000000000 -0800
 +++ engine-lite/src/features/group_history.rs	2026-12-22 19:35:30.923838755 -0800
@@ -260,7 +665,7 @@ diff -ruN -x target -x '*.orig' engine/wacore/src/send/classify.rs engine-lite/w
      }
 diff -ruN -x target -x '*.orig' engine/waproto/build.rs engine-lite/waproto/build.rs
 --- engine/waproto/build.rs	2026-12-22 19:30:13.732797867 -0800
-+++ engine-lite/waproto/build.rs	2026-12-22 19:35:30.920872367 -0800
++++ engine-lite/waproto/build.rs	2026-12-23 12:37:06.159329772 -0800
 @@ -128,9 +128,11 @@
      apply_local_fields(&mut fds)?;
      emission::retain_wallpaper_fields(&mut fds)?;
@@ -273,7 +678,7 @@ diff -ruN -x target -x '*.orig' engine/waproto/build.rs engine-lite/waproto/buil
  
      // Codegen reads the spliced descriptor, so local fields reach the Rust API
      // with the same guarantees as upstream ones. `buffa_build` registers this
-@@ -533,3 +535,33 @@
+@@ -533,3 +535,34 @@
      }
      out
  }
@@ -283,6 +688,7 @@ diff -ruN -x target -x '*.orig' engine/waproto/build.rs engine-lite/waproto/buil
 +/// Unknown fields are skipped on decode, so such messages simply arrive as "unsupported".
 +fn lite_prune(fds: &mut FileDescriptorSet) {
 +    const DROP_TYPES: &[&str] = &[
++        
 +        "BotMetadata", "BotFeedbackMessage", "AIRichResponseMessage", "AIRichResponseSubMessage", "AIQueryFanout",
 +        "TemplateMessage", "TemplateButtonReplyMessage", "InteractiveMessage", "InteractiveResponseMessage",
 +        "HighlyStructuredMessage", "ButtonsMessage", "ButtonsResponseMessage", "ListMessage", "ListResponseMessage",

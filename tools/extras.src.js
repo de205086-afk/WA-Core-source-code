@@ -122,6 +122,17 @@ function todoList() {
 	showMenu("To-do list", items);
 }
 
+/* 1.7.0: the KaiOS 2.5 "lite" engine has no polls, events, stickers, status posting, communities, business
+   profiles, pins, stars, editing, contact cards, disappearing timers or profile-photo changes - their menu
+   items are hidden there (they are detected by the engine, so KaiOS 3/4 keeps everything). */
+function liteEngine() { try { return typeof wasm_bindgen !== "undefined" && typeof wasm_bindgen.sendText === "function" && typeof wasm_bindgen.sendPoll !== "function"; } catch (e) { return false; } }
+W.WACLite = liteEngine;
+var LITE_HIDE = /^(Business profile|Change profile photo|Remove profile photo|Community groups|New community|Other groups in this community|Create event|Event: reply \/ remind|Remind me before it starts|Create poll|Poll results|Vote|Send vote|Remove my vote|Default disappearing timer|Disappearing messages.*|Edit|Edit text|My status: .*|Status updates|Save sticker to my stickers|Send sticker|Send contact card|Starred messages|Star|Unstar|Star message|Unstar message|Pin|Unpin|Pin message|Unpin message|Pin .*|Unpin .*)$/;
+var _showMenuLite = showMenu;
+showMenu = function (title, items) {
+	if (liteEngine() && items && items.filter) items = items.filter(function (it) { return !(it && typeof it[0] === "string" && LITE_HIDE.test(it[0])); });
+	var a = Array.prototype.slice.call(arguments); a[1] = items; return _showMenuLite.apply(this, a);
+};
 W.__wacArm = function () { scheduleAlarm(); };   /* engine started fine again: background checks resume */
 /* wake the phone for the next scheduled message or reminder, alongside the regular background check */
 var _scheduleAlarm = scheduleAlarm;
@@ -187,10 +198,11 @@ var stk = {}, stkOrder = [], stkWait = {}, stkBusy = 0, STK_KEEP = 12, anims = [
 function keepSticker(id, v) { stk[id] = v; stkOrder.push(id); while (stkOrder.length > STK_KEEP) { var old = stkOrder.shift(); var o = stk[old]; if (o && o.url) URL.revokeObjectURL(o.url); delete stk[old]; } }
 function decodeTo(u8) {
 	if (canWebp) return { url: URL.createObjectURL(new Blob([u8], { type: "image/webp" })) };
-	var E = engine(); if (!E) return null;
+	var E = engine(); if (!E || typeof E.decodeWebp !== "function") return null;
 	try { var r = E.decodeWebp(u8, memLv >= 2 ? 64 : 96); return r && r.frames && r.frames.length ? r : null; } catch (e) { log("sticker decode: " + e); return null; }
 }
 function loadSticker(m) {
+	if (liteEngine()) { if (m.id) stk[m.id] = { bad: true }; return; }   /* lite engine: stickers show as a label, never downloaded */
 	if (!m.id || stk[m.id] || stkWait[m.id] || stkBusy >= 2) return;
 	stkWait[m.id] = 1; stkBusy++;
 	dbGet("stickers", "m:" + m.id).then(function (saved) {

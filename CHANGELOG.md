@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0
+- KaiOS 2.5 engine is basics-only: removed exports for polls, events, sticker decoding (image-webp dropped),
+  status posting, communities, business profiles, pin/star/edit, contact cards, disappearing timers and
+  profile-photo changes. asm.js 11.8 MB (1.6.8: 12.8 MB, full: 14.1 MB); pieces+core 14.1 MB.
+  Self-test identical to WebAssembly, QR verified. The app hides those menu items when the engine lacks them.
+
 ## 1.6.9
 - Fixed the KaiOS 2.5 restart loop: OOM kill -> every-minute alarm relaunches hidden -> engine loads -> OOM kill.
   Hidden starts after a failed start wait for the app to be opened; alarms pause after 2 failed starts and resume

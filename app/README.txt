@@ -1,3 +1,12 @@
+NEW IN 1.7.0 - KAIOS 2.5 BASICS-ONLY ENGINE
+- To fit phones like the Alcatel 3088X, the KaiOS 2.5 version now only has the basics:
+  chats, groups, text, photos, videos, voice notes, documents, replies, reactions, forwarding, delete,
+  read receipts, locations, profile pictures, blocking, pairing by QR or phone number.
+- Removed from KaiOS 2.5: polls, events, stickers (they show as "Sticker"), posting status, communities,
+  business profiles, pinning, starring, editing, contact cards, disappearing-message timers and changing
+  your profile photo. Their menu items are hidden. KaiOS 3/4 keeps everything.
+- Engine files: 14.1 MB (1.6.8: 15.3 MB, full engine: 17.8 MB).
+
 NEW IN 1.6.9 - NO MORE RESTART LOOP
 - When KaiOS closed WA Core for running out of memory, its every-minute background alarm started it again
   hidden, it loaded the engine again, and got closed again - over and over. Now:
