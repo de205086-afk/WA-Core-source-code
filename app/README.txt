@@ -1,3 +1,10 @@
+NEW IN 1.6.7 - KAIOS 2.5 LOW-MEMORY ENGINE
+- On phones like the Alcatel 3088X, KaiOS closed WA Core right as the last engine piece loaded (out of memory),
+  so it kept restarting. The KaiOS 2.5 version now uses a lighter engine with 32 MB of working memory instead
+  of 48 MB, so it fits. (KaiOS 3/4 keeps the 48 MB engine.)
+- Fixed "ReferenceError: W is not defined" at every start.
+- Tip for the first start: close other apps and stay in WA Core until it finishes loading.
+
 NEW IN 1.6.6 - START-UP FIX FOR KAIOS 2.5
 - Fixed "Engine failed to start: blob:app://... failed to load". After two starts that ran out of memory,
   WA Core switched itself to its lighter mode - but KaiOS 2.5 never allows that mode, so it got stuck.

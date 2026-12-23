@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.7
+- KaiOS 2.5: the package now uses the 32 MB-heap engine build (KaiOS 3/4 keeps 48 MB). On a 512 MB Alcatel 3088X,
+  KaiOS killed the app every time the 10th asm.js piece loaded (out of memory), causing a restart loop.
+  32 MB used about 21 MB less on later starts in Firefox 48; QR verified over the TCP path.
+- Fixed "ReferenceError: W is not defined" at start: the test hook was emitted outside the extras scope.
+- Build: `OUTF=outf32 ./mkapp.sh` builds the 32 MB variant.
+
 ## 1.6.6
 - Fixed "Engine failed to start: blob:app://... failed to load" on KaiOS 2.5. The out-of-memory fallback switched to
   plain-JS mode, which loads pieces from blob: URLs; KaiOS 2.5 app security blocks blob scripts, so starts failed forever.
