@@ -1,3 +1,6 @@
+
+> **Notice: KaiOS 2.5 support is postponed.** Development continues on **KaiOS 3.0–4.0**. On 512 MB KaiOS 2.5 phones, WA Core runs out of memory while loading its engine and restarts. 2.5 support will resume once that's fixed. The last 2.5 build (1.7.1) stays in `releases/` but isn't supported for now. Details: [issue #1](https://github.com/de205086-afk/WA-Core-source-code/issues/1).
+
 <p align="center">
   <img src="docs/images/logo-160.png" width="120" alt="WA Core logo">
 </p>
