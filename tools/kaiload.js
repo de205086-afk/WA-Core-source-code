@@ -4,6 +4,8 @@
    less memory on the first launch, but 3-5x slower. ES5 only. */
 (function (g) {
 	var PIECES = 10;
+	/* KaiOS 2.5 never allows blob: scripts in an app, so the lighter mode can't work there at all */
+	try { if (/KAIOS\/2|rv:48\.0/.test(g.navigator.userAgent)) { g.localStorage.setItem("wac-noblob", "1"); if (g.localStorage.getItem("wac-asm") === "0") g.localStorage.setItem("wac-asm", "1"); } } catch (e) {}
 	function useAsm() { try { return g.localStorage.getItem("wac-asm") !== "0"; } catch (e) { return true; } }
 	g.WACAsm = { on: useAsm, set: function (v) { try { g.localStorage.setItem("wac-asm", v ? "1" : "0"); } catch (e) {} } };
 	function tag(url, done, fail) {
@@ -17,7 +19,14 @@
 		x.onload = function () {
 			var t = x.responseText.replace("'use asm';", "");
 			var u = URL.createObjectURL(new Blob([t], { type: "application/javascript" })); t = null;
-			tag(u, function () { URL.revokeObjectURL(u); done(); }, fail);
+			/* 1.6.6: KaiOS 2.5 apps are not allowed to run blob: scripts. If the phone says no, remember it,
+			   turn asm.js back on and load the normal file instead of stopping with an error. */
+			tag(u, function () { URL.revokeObjectURL(u); done(); }, function () {
+				URL.revokeObjectURL(u);
+				try { g.localStorage.setItem("wac-noblob", "1"); } catch (e) {}
+				WACAsm.set(true); L("this phone can't use the lighter mode (blob scripts blocked) - using asm.js");
+				tag(url, done, fail);
+			});
 		};
 		x.onerror = function () { fail(new Error(url + " failed to load")); };
 		x.send();
@@ -214,11 +223,12 @@
 		if (prev && prev.asm && /^(piece|core)/.test(prev.s)) {
 			fails++; try { g.localStorage.setItem("wac-fails", String(fails)); } catch (e) {}
 			L("last start stopped at " + prev.s + " (" + fails + " time" + (fails > 1 ? "s" : "") + ") - probably out of memory");
-			if (fails >= 2 && g.localStorage.getItem("wac-asm") !== "1!") {
+			if (fails >= 2 && g.localStorage.getItem("wac-asm") !== "1!" && g.localStorage.getItem("wac-noblob") !== "1") {
 				WACAsm.set(false); L("switching to plain JavaScript (lighter start)");
 				msg("The last starts ran out of memory, so WA Core now uses its lighter mode (Options > Use asm.js to change).");
 			}
 		}
+		try { if (!useAsm() && g.localStorage.getItem("wac-noblob") === "1") { WACAsm.set(true); L("lighter mode doesn't work on this phone - asm.js back on"); } } catch (e) {}
 		var asm = useAsm(), i = 0, t0 = Date.now(), tp = t0;
 		L("loading 10 pieces, asm.js " + (asm ? "on" : "off"));
 		stage("piece 1");
@@ -231,7 +241,7 @@
 					msg("Asking WhatsApp for a QR code..."); ok();
 				}, function (e) { L("core.js failed: " + e.message); fail(e); });
 				msg("Loading the WhatsApp engine (" + (i + 1) + " of " + PIECES + ") - " + Math.round((Date.now() - t0) / 1000) + " s" + (i === 0 && asm ? "\nThe first start takes longest." : ""));
-				(asm ? tag : plain)(base + "p" + (i++) + ".js", function () { setTimeout(next, 300); }, function (e) { L("failed: " + e.message); fail(e); });
+				(useAsm() ? tag : plain)(base + "p" + (i++) + ".js", function () { setTimeout(next, 300); }, function (e) { L("failed: " + e.message); fail(e); });
 			})();
 		});
 	};

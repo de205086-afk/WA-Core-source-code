@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.6
+- Fixed "Engine failed to start: blob:app://... failed to load" on KaiOS 2.5. The out-of-memory fallback switched to
+  plain-JS mode, which loads pieces from blob: URLs; KaiOS 2.5 app security blocks blob scripts, so starts failed forever.
+  The loader now falls back to asm.js when a blob script is refused, and never picks plain mode on KaiOS 2.5.
+
 ## 1.6.5
 - Location messages: Open in maps / OpenStreetMap / Copy coordinates from the message menu.
 - Finding your location: fast network fix and GPS in parallel, up to 2 min for a cold GPS, clear reason on failure.

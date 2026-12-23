@@ -1,3 +1,9 @@
+NEW IN 1.6.6 - START-UP FIX FOR KAIOS 2.5
+- Fixed "Engine failed to start: blob:app://... failed to load". After two starts that ran out of memory,
+  WA Core switched itself to its lighter mode - but KaiOS 2.5 never allows that mode, so it got stuck.
+  Now it detects this, switches asm.js back on by itself and starts normally. On KaiOS 2.5 the lighter
+  mode is no longer offered.
+
 NEW IN 1.6.5 - LOCATION
 - Received locations can be opened: select the message > Options > "Open in maps",
   "Open in OpenStreetMap" or "Copy coordinates".

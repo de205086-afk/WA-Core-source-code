@@ -948,7 +948,9 @@ function search() { var q = prompt("Search chats:", filter); if (q === null) ret
 function asmOn() { try { return localStorage.getItem("wac-asm") !== "0"; } catch (e) { return true; } }
 function asmLabel() { return "Use asm.js: " + (asmOn() ? "on" : "off"); }
 function toggleAsm() {
-	var v = !asmOn(); try { localStorage.setItem("wac-asm", v ? "1" : "0"); } catch (e) {}
+	var v = !asmOn();
+	if (!v && (/KAIOS\/2|rv:48/.test(navigator.userAgent) || localStorage.getItem("wac-noblob") === "1")) return alert("This phone (KaiOS 2.5) can't run the lighter mode, so asm.js stays on.");
+	try { localStorage.setItem("wac-asm", v ? "1" : "0"); } catch (e) {}
 	alert(v ? "asm.js on (recommended): fastest. The first start compiles the engine once (more memory), later starts reuse it.\n\nClose and reopen WA Core to apply."
 		: "asm.js off: plain JavaScript. No compile step, but 3-5x slower every time. Only for phones where asm.js gives trouble.\n\nClose and reopen WA Core to apply.");
 }
