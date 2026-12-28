@@ -79,15 +79,15 @@
 		var orig = H.openSocket, nav = g.navigator || {};
 		function ways() {
 			var list = [], pref = connPref(), ok = "";
-			try { ok = g.localStorage.getItem("wac-conn-ok") || ""; } catch (e) {}
+			try { ok = g.localStorage.getItem("wac-conn-ok") || ""; if (ok === "p5222") { g.localStorage.removeItem("wac-conn-ok"); ok = ""; } } catch (e) {}
 			if (nav.mozTCPSocket) list.push("moz");
 			if (nav.TCPSocket && nav.TCPSocket !== nav.mozTCPSocket) list.push("b2g");
 			var tcp = !!(REAL.moz || REAL.b2g || REAL.ctor);
 			if (g.WebSocket) list.push("ws");
 			if (tcp && proxyAddr()) list.push("proxy");
-			if (tcp) list.push("p5222");
+			/* 1.7.2: port 5222 answered but never gave a linked-device session (no QR) - left out */
 			if (relayUrl()) list.push("relay");
-			if (pref === "tcp") list = list.filter(function (w) { return w === "moz" || w === "b2g" || w === "proxy" || w === "p5222"; });
+			if (pref === "tcp") list = list.filter(function (w) { return w === "moz" || w === "b2g" || w === "proxy"; });
 			else if (pref === "proxy") list = list.filter(function (w) { return w === "proxy"; });
 			else if (pref === "ws") list = list.filter(function (w) { return w === "ws"; });
 			else if (pref === "relay") list = list.filter(function (w) { return w === "relay"; });
@@ -166,6 +166,7 @@
 		/* the ladder lives across connection attempts: each attempt the engine makes uses the next way, so a
 		   way that fails never blocks the others, and a full round of failures pauses before the next round */
 		var L8 = { idx: 0, fails: 0, holdUntil: 0, holdTimer: 0, holdStart: null };
+		g.__wacConnGood = function () { if (L8.confirm) L8.confirm(); };
 		g.__wacKick = function (why) { if (L8.holdUntil > Date.now() || L8.holdStart) { L((why || "woken up") + " - trying again now"); L8.holdUntil = 0; if (L8.holdStart) { clearTimeout(L8.holdTimer); var f = L8.holdStart; L8.holdStart = null; f(); } } };
 		try { g.addEventListener("online", function () { if (L8.holdUntil > Date.now() || L8.holdStart) { L("phone is back online - trying again now"); L8.holdUntil = 0; if (L8.holdStart) { clearTimeout(L8.holdTimer); var f = L8.holdStart; L8.holdStart = null; f(); } } }); } catch (e) {}
 		H.openSocket = function (url, onOpen, onData, onClose) {
@@ -196,11 +197,16 @@
 						timer = setTimeout(function () { if (heard || dead || done) return; try { cur.close(); } catch (e) {} fail(NAMES[w] + ": opened but WhatsApp never answered", true); }, 10000);
 						onOpen();
 					}, function (d) { if (dead) return;
-						if (!heard) { heard = true; clearTimeout(timer); L8.fails = 0; L8.holdUntil = 0; g.WACConn.status = "connected by " + NAMES[w];
-							try { g.localStorage.setItem("wac-conn-ok", w); } catch (e) {}
+						if (!heard) { heard = true; clearTimeout(timer); L8.holdUntil = 0; g.WACConn.status = "connected by " + NAMES[w] + " (waiting for WhatsApp)";
+							/* 1.7.2: an answer is not enough - the way only counts once WhatsApp sends a QR code or logs in */
+							L8.confirm = function () { if (dead || done) return; clearTimeout(timer); L8.fails = 0; L8.confirm = null; g.WACConn.status = "connected by " + NAMES[w];
+								try { g.localStorage.setItem("wac-conn-ok", w); } catch (e) {} L("WhatsApp is talking over " + NAMES[w] + " - remembered for next time"); };
+							timer = setTimeout(function () { if (dead || done || !L8.confirm) return; L8.confirm = null; try { cur.close(); } catch (e) {}
+								fail(NAMES[w] + ": connected but no QR code or login in 30 s", true); }, 30000);
 							L("connected to WhatsApp by " + NAMES[w]); }
 						onData(d); }, function (r) {
 						if (dead) return;
+						if (heard && L8.confirm) { L8.confirm = null; return fail(NAMES[w] + ": closed before any QR code or login (" + r + ")", true); }
 						if (heard) return onClose(r);
 						if (opened) return fail(NAMES[w] + ": closed before WhatsApp answered (" + r + ")", true);
 						fail(NAMES[w] + " failed (" + r + ")", true);

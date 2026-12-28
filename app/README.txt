@@ -1,3 +1,17 @@
+NEW IN 1.7.3 - FASTER, LIGHTER TCP SOCKET
+- The KaiOS TCP socket connection no longer copies everything it has received each time a new piece arrives.
+  Receiving one 2 MB message (your chat history comes in messages like this right after linking) used
+  20-33 MB of extra memory before; now it uses about 2 MB, and it is about 50 times faster.
+- Big or broken messages from the network can no longer use up the phone's memory (anything over 64 MB is refused).
+- When WhatsApp closes the connection, the log now says why (its close code).
+
+NEW IN 1.7.2 - QR FIX
+- WA Core connected through "WhatsApp port 5222" and then waited forever for a QR code. WhatsApp answers on
+  that port but doesn't give linked devices a session there. Port 5222 is no longer tried, and if your phone
+  had saved it as "the way that works", that is cleared.
+- A connection now only counts as working once WhatsApp sends a QR code or logs you in. If neither happens,
+  WA Core moves to the next way by itself.
+
 NEW IN 1.7.1 - SHARPER QR CODE
 - Every square of the QR code is now the same whole number of pixels, with the leftover space in the white
   border. Before, squares came out a mix of 3 and 4 pixels on a 240-pixel screen, which cameras struggle with.

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.7.3
+- TCP socket: incoming data kept as a chunk list, each WebSocket frame copied out once (was concat on every chunk:
+  a 2 MB frame in 16 KB pieces cost 20-33 MB extra; now ~2 MB, ~50x faster). Frames over 64 MB refused;
+  server close code logged. Stress-tested with 3,000+ randomly split frames; QR verified over TCP.
+
+## 1.7.2
+- Port 5222 removed from the connection ladder (WhatsApp answered there but never gave a linked-device session,
+  so the QR never came). A saved "p5222" last-good way is cleared.
+- A way is only remembered once WhatsApp sends a QR code or logs in (window.__wacConnGood); otherwise it is
+  dropped after 30 s and the next way is tried.
+
 ## 1.7.1
 - QR image: integer pixels per module, remainder added to the quiet zone (was 3/4-pixel mixed squares at 240 px).
   OpenCV decode of WhatsApp-length codes: 120 px sharp 2/3 -> 3/3; blurred 176 px 1/3 -> 3/3.
