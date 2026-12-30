@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.4
+- chat_action: when WhatsApp refuses an app-state mutation ("no app state sync key available" - the main phone
+  hasn't shared app-state keys with the new linked device yet), mute/pin/archive/read/unread are applied locally
+  with a toast saying so, instead of failing. Other errors still surface.
+- Connection ladder: the WebSocket and relay ways also hide window.TCPSocket (KaiOS 2.5 exposes it), so the
+  WebSocket fallback no longer silently reuses the TCP socket.
+
 ## 1.7.3
 - TCP socket: incoming data kept as a chunk list, each WebSocket frame copied out once (was concat on every chunk:
   a 2 MB frame in 16 KB pieces cost 20-33 MB extra; now ~2 MB, ~50x faster). Frames over 64 MB refused;

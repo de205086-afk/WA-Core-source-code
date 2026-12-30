@@ -1,3 +1,10 @@
+NEW IN 1.7.4 - MUTE FIX
+- Muting a group failed with "invalid app-state request: no app state sync key available". Chat settings
+  (mute, pin, archive, read/unread) sync through keys your main phone shares with linked devices, and a
+  newly linked phone may not have them yet. WA Core now keeps the setting on this phone and says so,
+  instead of failing. Muted chats stay silent either way.
+- The WebSocket fallback really uses WebSocket now. On KaiOS 2.5 it was quietly using the TCP socket again.
+
 NEW IN 1.7.3 - FASTER, LIGHTER TCP SOCKET
 - The KaiOS TCP socket connection no longer copies everything it has received each time a new piece arrives.
   Receiving one 2 MB message (your chat history comes in messages like this right after linking) used

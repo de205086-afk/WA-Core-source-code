@@ -160,8 +160,12 @@
 			if (w === "relay") { url = relayUrl(); var pe = ""; try { pe = g.localStorage.getItem("wac-push") || ""; } catch (e) {} if (pe) url += (url.indexOf("?") < 0 ? "?" : "&") + "push=" + encodeURIComponent(pe); }
 			if (w === "b2g") { saved.__moz = Object.getOwnPropertyDescriptor(nav, "mozTCPSocket") || null; }
 			hideKeys.forEach(function (k) { try { saved[k] = Object.getOwnPropertyDescriptor(nav, k) || null; Object.defineProperty(nav, k, { value: undefined, configurable: true, writable: true }); } catch (e) {} });
+			/* 1.7.4: KaiOS 2.5 also has window.TCPSocket - hide it too, or the "WebSocket" way quietly used TCP again */
+			var winHide = (w === "ws" || w === "relay") && typeof g.TCPSocket === "function", winSaved = null;
+			if (winHide) { try { winSaved = Object.getOwnPropertyDescriptor(g, "TCPSocket") || null; Object.defineProperty(g, "TCPSocket", { value: undefined, configurable: true, writable: true }); } catch (e) { winHide = false; } }
 			try { return orig.call(H, url, a, b, c); }
-			finally { hideKeys.forEach(function (k) { try { if (saved[k]) Object.defineProperty(nav, k, saved[k]); else delete nav[k]; } catch (e) {} }); }
+			finally { hideKeys.forEach(function (k) { try { if (saved[k]) Object.defineProperty(nav, k, saved[k]); else delete nav[k]; } catch (e) {} });
+				if (winHide) { try { if (winSaved) Object.defineProperty(g, "TCPSocket", winSaved); else delete g.TCPSocket; } catch (e) {} } }
 		}
 		/* the ladder lives across connection attempts: each attempt the engine makes uses the next way, so a
 		   way that fails never blocks the others, and a full round of failures pauses before the next round */
